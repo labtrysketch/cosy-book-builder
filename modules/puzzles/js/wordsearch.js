@@ -115,13 +115,17 @@
       pool = themeWords([t.id]); themeName = t.name;
       if (params.mixThemes) { pool = themeWords(ids); themeName = "Cosy Mix"; }
     }
-    let size = +params.gridSize || (large ? LARGE_SIZE[diff] : SIZE_BY[diff]);
-    let want = +params.wordCount || (large ? LARGE_COUNT[diff] : COUNT_BY[diff]);
+    const listed = custom.length >= 4;
+    const longList = listed && custom.length >= 15;
+    let size = +params.gridSize || (longList ? 20 : (large ? LARGE_SIZE[diff] : SIZE_BY[diff]));
+    let want = +params.wordCount || (listed ? custom.length : (large ? LARGE_COUNT[diff] : COUNT_BY[diff]));
     want = Math.min(want, pool.length);
-    const dirNames = DIR_SETS[diff];
-    for (let attempt = 0; attempt < 60; attempt++) {
+    const ALLDIRS = ["E", "S", "SE", "NE", "W", "N", "NW", "SW"];
+    const dirNames = params.dirs === "all" || (params.dirs !== "level" && longList) ? ALLDIRS : DIR_SETS[diff];
+    const lockSize = !!+params.gridSize || longList;
+    for (let attempt = 0; attempt < 80; attempt++) {
       const r = rng.fork("p" + attempt);
-      const sz = size + Math.floor(attempt / 15);
+      const sz = lockSize ? size : size + Math.floor(attempt / 15);
       const words = pickWords(pool, want, r, sz);
       if (words.length < Math.min(4, want)) continue;
       const placedRes = placeAll(sz, words, dirNames, r, diff === "expert" ? 0.7 : diff === "hard" ? 0.35 : 0.1);
@@ -180,11 +184,20 @@
     const cell = gridBox.side / n, gx = gridBox.x, gy = gridBox.y;
     const big = !!(p.params && p.params.largePrint);
     if (o.solution) {
-      for (const w of p.words) {
+      // Default: crisp B&W grey pills with a dark outline (KDP-friendly). Colour is an opt-in for printables.
+      const colorful = !!(p.params && p.params.colorPills);
+      const pills = colorful ? (pal.pills || ["#7ED6E8", "#8FB4F2", "#B9A7F0", "#A8E0C8", "#F8D9A0", "#C9B8F5"]) : null;
+      for (let i = 0; i < p.words.length; i++) {
+        const w = p.words[i];
         const x1 = gx + (w.x + 0.5) * cell, y1 = gy + (w.y + 0.5) * cell;
         const e = w.letters.length - 1;
         const x2 = gx + (w.x + w.dx * e + 0.5) * cell, y2 = gy + (w.y + w.dy * e + 0.5) * cell;
-        P.line(x1, y1, x2, y2, { lw: cell * 72 * 0.8, color: pal.soft, cap: "round" });
+        if (colorful) {
+          P.line(x1, y1, x2, y2, { lw: cell * 72 * 0.78, color: pills[i % pills.length], cap: "round" });
+        } else {
+          P.line(x1, y1, x2, y2, { lw: cell * 72 * 0.86, color: pal.ink, cap: "round" });
+          P.line(x1, y1, x2, y2, { lw: cell * 72 * 0.70, color: "#D8D8D8", cap: "round" });
+        }
       }
     }
     // frame + faint cell guide dots for cosy look
@@ -213,14 +226,16 @@
 
   const type = {
     id: "wordsearch", label: "Word Search", icon: "🔤", cosyName: "Word Search",
-    blurb: "Cosy themed word lists (or your own). Backwards and diagonal words get added as levels go up.",
+    blurb: "Paste or upload your own list, or use a cosy theme. 15+ words default to a 20×20 grid in all 8 directions.",
     fields: [
       { key: "themes", label: "Cosy themes (each puzzle uses the next theme)", type: "themes", default: ["cosy-home", "tea-coffee", "winter", "garden", "baking", "kawaii-animals"] },
-      { key: "words", label: "…or type your own words (one per line or separated by commas). If you fill this in, it's used instead of the themes.", type: "textarea", default: "" },
+      { key: "words", label: "…or type / paste your own words (one per line or separated by commas). If you fill this in, it's used instead of the themes.", type: "wordlist", default: "" },
       { key: "title", label: "Title for your own list (optional)", type: "text", default: "" },
-      { key: "gridSize", label: "Grid size", type: "select", default: "", options: [["", "Auto (grows with difficulty)"], [10, "10 × 10"], [12, "12 × 12"], [15, "15 × 15"], [18, "18 × 18"], [20, "20 × 20"], [25, "25 × 25"]] },
-      { key: "wordCount", label: "Words per puzzle", type: "select", default: "", options: [["", "Auto (grows with difficulty)"], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"], [18, "18"], [20, "20"], [24, "24"]] },
-      { key: "largePrint", label: "Large print (fewer words, bigger letters)", type: "check", default: false }
+      { key: "gridSize", label: "Grid size", type: "select", default: "", options: [["", "Auto (20 × 20 when you paste 15+ words, otherwise grows with difficulty)"], [10, "10 × 10"], [12, "12 × 12"], [15, "15 × 15"], [18, "18 × 18"], [20, "20 × 20"], [25, "25 × 25"]] },
+      { key: "wordCount", label: "Words per puzzle", type: "select", default: "", options: [["", "Auto (all of your words, or grows with difficulty)"], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"], [18, "18"], [20, "20"], [24, "24"]] },
+      { key: "dirs", label: "Word directions", type: "select", default: "", options: [["", "Auto (all 8 directions when you paste 15+ words, otherwise follows difficulty)"], ["all", "All 8 directions (across, down, diagonal and backwards)"], ["level", "Follow the difficulty (Easy = across & down only)"]] },
+      { key: "largePrint", label: "Large print (fewer words, bigger letters)", type: "check", default: false },
+      { key: "colorPills", label: "Colourful answer-key highlights (optional, for Etsy printables — leave off for KDP)", type: "check", default: false }
     ],
     difficulties: ["easy", "medium", "hard", "expert"],
     recommended(params) { return { perPage: 1, solPerPage: 4 }; },
@@ -231,7 +246,9 @@
       return (Math.min(box.w, box.h * 0.75) / n) * 72 * 0.58;
     },
     howTo(params) {
+      const all = params && (params.dirs === "all" || (params.dirs !== "level" && parseWords(params.words).length >= 15));
       return ["Find every word in the word bank. Words are hidden in the letter grid, and each one appears exactly once.",
+              all ? "Words hide in every direction: across, down, diagonal, and backwards." :
               "Easy puzzles read across and down. Medium adds diagonals. Hard and Expert also hide words backwards, so look in every direction!",
               "Circle each word as you find it, then tick it off the list."];
     },

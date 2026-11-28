@@ -78,3 +78,7 @@ body.pz-page{margin:0;background:linear-gradient(180deg,var(--robin-l),#F8FDFE 3
 
 .pz-view{padding:6px 4px 30px}
 .pz [hidden]{display:none!important}
+
+.pz-upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.pz-upload .pz-wcount{margin:0}
+.pz-export{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}

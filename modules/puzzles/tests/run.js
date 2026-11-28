@@ -236,9 +236,39 @@ async function testOthers() {
   ok(true, "all 5 fonts x 2 palettes build a PDF");
 }
 
+
+async function testWordSearch20() {
+  console.log("\n== WORD SEARCH: 20 words, 20x20, all directions ==");
+  const words = "COSY,ROBIN,EGG,COBALT,INDIGO,KETTLE,BISCUIT,GARDEN,PILLOW,BLANKET,CANDLE,TEACUP,MUFFIN,WILLOW,LAVENDER,RAINBOW,STARLIGHT,HONEY,QUILT,BUTTERFLY";
+  ok(N.types.wordsearch.parseWords("tea,biscuit\nquilt,honey").length === 4, "pasted / csv lists split on commas and line breaks");
+  const cfg = cfgOf([mk("wordsearch", { words, title: "Lisa's List", dirs: "all", gridSize: 20, wordCount: 20 }, 1, "medium", 1, 1)], { trimId: "8.5x11", title: "20x20 Test", answerKey: true });
+  const book = await B.buildBook(cfg, null);
+  const puz = book.puzzles[0];
+  ok(puz.size === 20, `grid is ${puz.size}x${puz.size}`);
+  ok(puz.words.length === 20, `placed ${puz.words.length}/20 words`);
+  ok(puz.dirs.length === 8, `all 8 directions enabled: ${puz.dirs.join(",")}`);
+  let once = 0; for (const w of puz.words) if (countWord(puz.grid, w.letters) === 1) once++;
+  ok(once === 20 && puz.check.ok, `each word appears exactly once: ${once}/20`);
+  const used = new Set(puz.words.map((w) => w.dir));
+  ok([...used].some((d) => d !== "E" && d !== "S"), `uses diagonals or backwards: ${[...used].join(",")}`);
+  // 15+ word list defaults to 20x20 and all directions even on Easy, with no size/dirs set
+  const p2 = (await B.buildBook(cfgOf([mk("wordsearch", { words, title: "Auto" }, 1, "easy", 1, 1)]), null)).puzzles[0];
+  ok(p2.size === 20, `15+ word list defaults to 20x20 on easy (got ${p2.size})`);
+  ok(p2.dirs.length === 8, `15+ word list defaults to all 8 directions`);
+  // default answer-key pills are outlined B&W (dark outline + grey fill), not the colour set
+  const R = N.recordPainter(N.fontSets.fredoka);
+  N.types.wordsearch.draw(R, puz, { x: 0, y: 0, w: 7, h: 8 }, { pal: N.palettes.cosy, solution: true });
+  const lines = R.ops.filter((o) => o.t === "line" && o.a[4] && o.a[4].cap === "round");
+  const cols = new Set(lines.map((o) => o.a[4].color));
+  ok(lines.length === 40 && cols.has("#D8D8D8") && cols.has(N.palettes.cosy.ink), `default answer key uses grey+outline pills (${lines.length} strokes, ${[...cols].join(",")})`);
+  const file = await makePdf(book, "wordsearch-20x20.pdf"), info = pdfInfo(file);
+  if (info) ok(info.w === 612 && info.h === 792, `PDF ${info.w}x${info.h} pt`);
+}
+
 (async () => {
   const t0 = Date.now();
-  await testSudokuBook(); await testWordSearchBook(); await testMazeBook(); await testOthers();
+  if (process.argv.includes("--ws20")) await testWordSearch20();
+  else { await testSudokuBook(); await testWordSearchBook(); await testMazeBook(); await testOthers(); await testWordSearch20(); }
   console.log(`\nPDFs written to ${outDir}\n${fails ? "FAILED: " + fails : "ALL PASSED"} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

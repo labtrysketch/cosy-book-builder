@@ -81,6 +81,10 @@
       <div class="pz-stage" id="pz_stage"><canvas id="pz_pageCanvas"></canvas><div class="pz-busy" id="pz_busy" hidden>Making a sample…</div></div>
       <label class="pz-check"><input id="pz_pGuides" type="checkbox"> Show safe-area guides</label>
       <p class="pz-hint" id="pz_previewNote"></p>
+      <div class="pz-export">
+        <button class="pz-btn pz-ghost" id="pz_exportPng" type="button">Save this page as PNG</button>
+        <button class="pz-btn pz-ghost" id="pz_exportPdf" type="button">Save this page as a 1-page PDF</button>
+      </div>
     </div>
   </section>
  </div>
@@ -173,6 +177,26 @@
     } else if (f.type === "textarea") {
       wrap.innerHTML = `<label>${esc(f.label)}<textarea rows="4">${esc(val || "")}</textarea></label>`;
       wrap.querySelector("textarea").oninput = (e) => upd(e.target.value);
+    } else if (f.type === "wordlist") {
+      wrap.innerHTML = `<label>${esc(f.label)}<textarea rows="5">${esc(val || "")}</textarea></label>
+        <div class="pz-upload"><button type="button" class="pz-btn pz-ghost pz-mini" data-up>Upload a .txt or .csv</button>
+        <input type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+        <span class="pz-hint pz-wcount"></span></div>`;
+      const ta = wrap.querySelector("textarea");
+      const countEl = wrap.querySelector(".pz-wcount");
+      const recount = (text) => {
+        const n = (NS.types.wordsearch.parseWords(text) || []).length;
+        countEl.textContent = n ? (n + " word" + (n === 1 ? "" : "s") + (n >= 15 ? " · will use a 20×20 grid, all 8 directions (unless you change the options below)" : "")) : "";
+      };
+      recount(val || "");
+      ta.oninput = (e) => { recount(e.target.value); upd(e.target.value); };
+      wrap.querySelector("[data-up]").onclick = () => wrap.querySelector("input[type=file]").click();
+      wrap.querySelector("input[type=file]").onchange = (e) => {
+        const file = e.target.files && e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { const text = String(reader.result || "").replace(/^\uFEFF/, ""); ta.value = text; recount(text); upd(text); };
+        reader.readAsText(file);
+      };
     } else if (f.type === "text") {
       wrap.innerHTML = `<label>${esc(f.label)}<input type="text" value="${esc(val || "")}"></label>`;
       wrap.querySelector("input").oninput = (e) => upd(e.target.value);
@@ -225,6 +249,8 @@
     $("pSel").onchange = (e) => { previewIdx = +e.target.value; drawPreview(); };
     $("pShuffle").onclick = () => { previewSalt++; schedulePreview(0); };
     $("makePdf").onclick = makePdf;
+    $("exportPng").onclick = () => exportPage("png");
+    $("exportPdf").onclick = () => exportPage("pdf");
   }
   function syncStep2() {
     $("cTitle").value = cfg.title; $("cSubtitle").value = cfg.subtitle; $("cAuthor").value = cfg.author || "";
@@ -292,6 +318,40 @@
       if (pc.bleed) { ctx.strokeStyle = "rgba(200,40,70,.8)"; ctx.strokeRect(g.trim.x, g.trim.y, g.trim.w, g.trim.h); }
       ctx.restore();
     }
+  }
+
+  function downloadBlob(blob, name) {
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  async function exportPage(kind) {
+    if (!previewBook) { toast("Wait for the preview to finish, then try again."); return; }
+    const pc = previewBook.cfg, idx = previewBook.idxs[previewIdx]; if (idx == null) return;
+    const sh = B.sheetFor(pc), page = previewBook.pages[idx];
+    const slug = ((cfg.title || "puzzle") + "-" + (page.kind || "page") + (page.puzzles ? "-" + page.puzzles.join("-") : "")).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    try {
+      if (kind === "png") {
+        await NS.registerCanvasFonts(pc.fontSet);
+        const dpi = 150, cv = document.createElement("canvas");
+        cv.width = Math.round(sh.w * dpi); cv.height = Math.round(sh.h * dpi);
+        const ctx = cv.getContext("2d"); ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, sh.w, sh.h);
+        const P = NS.canvasPainter(ctx, dpi, NS.fontSets[pc.fontSet] || NS.fontSets.fredoka);
+        B.renderPage(P, pc, previewBook.pages, idx, previewTotal);
+        await new Promise((res, rej) => cv.toBlob((b) => { if (!b) return rej(new Error("Couldn't make the PNG")); downloadBlob(b, slug + ".png"); res(); }, "image/png"));
+        toast("PNG saved.");
+      } else {
+        if (!(window.jspdf && window.jspdf.jsPDF)) { toast("The PDF library didn't load. Refresh and try again."); return; }
+        const JS = window.jspdf.jsPDF;
+        const doc = new JS({ unit: "in", format: [sh.w, sh.h], orientation: sh.w > sh.h ? "landscape" : "portrait", compress: true, putOnlyUsedFonts: true });
+        const { fs, names } = await NS.registerPdfFonts(doc, pc.fontSet);
+        const P = NS.pdfPainter(doc, fs, names);
+        B.renderPage(P, pc, previewBook.pages, idx, previewTotal);
+        downloadBlob(doc.output("blob"), slug + ".pdf");
+        toast("1-page PDF saved.");
+      }
+    } catch (e) { toast("Couldn't export: " + e.message); console.error(e); }
   }
 
   /* ---------- make the PDF ---------- */
