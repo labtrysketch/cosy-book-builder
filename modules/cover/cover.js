@@ -15,6 +15,19 @@
   files.push(dir + "vendor/fabric.min.js", dir + "vendor/JsBarcode.all.min.js");
   ["kdp-cover", "template", "setup", "shapes", "store", "curvedtext", "warnings", "export", "designer", "designer-ui", "calculator"].forEach(n => files.push(dir + "js/" + n + ".js"));
 
+  /* Shared hand-off used by the shell's Cover template page and the Colouring Book Maker:
+     CBB.openCoverDesigner(project, api, file?) carries trim, page count and paper into the Cover Designer,
+     and (optionally) drops an image straight in as the front art. */
+  CBB.openCoverDesigner = (project, api, file) => {
+    const md = api.moduleData("cover-designer");
+    let pages = 0; try { pages = api.Builder.pageCount(project.sections); } catch (e) { /* ignore */ }
+    const setup = { binding: "paperback", trimId: project.trimId, paper: project.paper === "cream" ? "bw-cream" : "bw-white" };
+    if (pages) setup.pages = pages;
+    md.pendingSetup = setup;
+    CBB.__pendingCoverArt = file || null;
+    api.changed(); api.navigate("cover-designer");
+  };
+
   let i = 0;
   function next() {
     if (i >= files.length) return done();
@@ -36,6 +49,8 @@
         design = CBB.CoverDesignerUI.mount(container, project, api);
         design.boot(pending).then(restored => {
           requestAnimationFrame(() => design.fit());
+          const art = CBB.__pendingCoverArt; CBB.__pendingCoverArt = null;
+          if (art && CBB.__coverDesigner) CBB.__coverDesigner.addImageFile(art, "front", "fill").catch(e => api.toast(e.message || "Could not add that image."));
           if (restored && design.restoredAt) api.toast("Opened your last cover.");
         });
       },

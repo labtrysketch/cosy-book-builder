@@ -18,6 +18,14 @@
               </select>
             </label>
             <ul id="coverStats"></ul>
+            <div class="ct-design" id="ctDesign">
+              <p class="hint"><strong>Want to add your own art?</strong> This page only makes the blank guide template. Open the Cover Designer to place your image, add the title, and export a print-ready cover. Your trim, page count and paper come with you.</p>
+              <div class="btn-row"><button type="button" class="primary" id="ctOpenDesigner">Open in Cover Designer to add your art</button></div>
+              <label class="ct-drop" id="ctDrop" style="display:block;margin-top:10px;padding:16px 12px;text-align:center;border:2px dashed #8ED9DE;border-radius:14px;background:#F2FBFC;color:#2C2A7A;cursor:pointer">
+                🖼️ Drop your front cover image here, or click to choose one
+                <input type="file" id="ctFile" accept="image/*" hidden>
+              </label>
+            </div>
             <div class="btn-row">
               <button type="button" class="primary" id="coverBtn">Download cover template (300 dpi PNG)</button>
             </div>
@@ -58,6 +66,18 @@
         api.toast("Cover template downloaded.");
       } catch (e) { api.toast(e.message || "Could not build the cover."); }
     });
+    const dz = container.querySelector("#ctDrop"), fi = container.querySelector("#ctFile");
+    const hasDesigner = () => typeof CBB.openCoverDesigner === "function";
+    const toDesigner = (file) => {
+      if (!hasDesigner()) { api.toast("The Cover Designer isn’t loaded yet. Try again in a moment."); return; }
+      if (file && !/^image\//.test(file.type || "")) { api.toast("That doesn’t look like an image. PNG, JPG or WEBP please."); return; }
+      CBB.openCoverDesigner(project, api, file || null);
+    };
+    container.querySelector("#ctOpenDesigner").addEventListener("click", () => toDesigner(null));
+    fi.addEventListener("change", () => { if (fi.files[0]) toDesigner(fi.files[0]); });
+    ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.style.background = "#DFF5F7"; }));
+    ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.style.background = "#F2FBFC"; }));
+    dz.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) toDesigner(f); });
     paint();
   }
 
