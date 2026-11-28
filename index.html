@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosy Book Builder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <h1>🎀 Cosy Book Builder</h1>
+      <p>KDP low-content books</p>
+    </div>
+    <nav id="sideNav" aria-label="Main"></nav>
+    <div class="side-foot">
+      <label class="proj-name">Project
+        <input type="text" id="projName" maxlength="120" placeholder="Untitled book">
+      </label>
+      <div class="btn-row wrap">
+        <button type="button" id="newProj" class="ghost">New</button>
+        <button type="button" id="saveJson">Save JSON</button>
+        <label class="btn ghost">Open JSON
+          <input type="file" id="openJson" accept=".json,application/json,.cbb.json" hidden>
+        </label>
+      </div>
+      <nav class="app-links" aria-label="Sister apps">
+        <a href="https://smile-tile.vercel.app" target="_blank" rel="noopener noreferrer">Tile maker</a>
+        <a href="https://cosy-vector-sketchpad.vercel.app" target="_blank" rel="noopener noreferrer">Sketchpad</a>
+        <a href="https://cosy-pattern-checker.vercel.app" target="_blank" rel="noopener noreferrer">Pattern checker</a>
+      </nav>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <h2 id="viewTitle">Interior</h2>
+      <p id="chromeStats" class="mute"></p>
+      <div class="grow"></div>
+      <button type="button" class="primary" id="exportPdf" disabled>Export interior PDF</button>
+    </header>
+    <section id="workspace" class="workspace"></section>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="js/kdp.js"></script>
+<script src="js/builder.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/export.js"></script>
+<script src="js/cover.js"></script>
+<script src="js/project.js"></script>
+<script src="js/registry.js"></script>
+<script src="js/views/interior.js"></script>
+<script src="js/views/cover-template.js"></script>
+<script src="js/app.js"></script>
+<script src="modules/manifest.js"></script>
+</body>
+</html>
