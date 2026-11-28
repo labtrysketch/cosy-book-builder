@@ -6,6 +6,6 @@ window.CBB_MODULE_SCRIPTS = [
   "modules/research/logic.js",
   "modules/research/research.js",
   "modules/research/listing.js",
-  // "modules/cover/cover.js",
+  "modules/cover/cover.js",
   // "modules/puzzles/puzzles.js"
 ];

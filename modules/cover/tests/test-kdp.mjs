@@ -1,0 +1,34 @@
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const K = require("../js/kdp-cover.js");
+let fails = 0;
+function eq(name, got, want, tol = 0.0006) {
+  const ok = Math.abs(got - want) <= tol;
+  console.log((ok ? "PASS " : "FAIL ") + name + ": got " + got + " want " + want);
+  if (!ok) fails++;
+}
+let c = K.compute({ binding: "paperback", paper: "bw-white", trimW: 6, trimH: 9, pages: 120 });
+eq("6x9 120 white spine", c.spine, 0.27024, 0.00001);
+eq("6x9 120 white W", c.W, 12.52024, 0.00001);
+eq("6x9 120 white H", c.H, 9.25);
+eq("6x9 120 white px W", c.px.W, 3756, 0); eq("6x9 px H", c.px.H, 2775, 0);
+c = K.compute({ binding: "paperback", paper: "bw-white", trimW: 6, trimH: 9, pages: 200 });
+eq("6x9 200 white W (KDP 12.700)", c.W, 12.7, 0.0006); eq("spine 0.450", c.spine, 0.4504, 0.0006);
+eq("barcode x 3.750 from back left edge? (x-bleed)", c.barcode.x - c.back.x, 3.75, 0.0001);
+c = K.compute({ binding: "paperback", paper: "bw-cream", trimW: 5.5, trimH: 8.5, pages: 100 });
+eq("5.5x8.5 100 cream spine", c.spine, 0.25); eq("cream W", c.W, 11 + 0.25 + 0.25);
+c = K.compute({ binding: "paperback", paper: "prem-color", trimW: 8.5, trimH: 11, pages: 300 });
+eq("8.5x11 300 prem spine", c.spine, 0.7041, 0.0001);
+c = K.compute({ binding: "hardcover", paper: "bw-white", trimW: 6, trimH: 9, pages: 200 });
+eq("HC 6x9 200 white W (14.214)", c.W, 14.214, 0.001); eq("HC H (10.417)", c.H, 10.417, 0.001); eq("HC spine .639", c.spine, 0.639, 0.001);
+c = K.compute({ binding: "hardcover", paper: "bw-white", trimW: 6, trimH: 9, pages: 300 });
+eq("HC 6x9 300 white W (14.439)", c.W, 14.439, 0.001);
+c = K.compute({ binding: "hardcover", paper: "bw-cream", trimW: 6, trimH: 9, pages: 100 });
+eq("HC cream 100 spine .439", c.spine, 0.439, 0.001);
+c = K.compute({ binding: "paperback", paper: "bw-white", trimW: 6, trimH: 9, pages: 60 });
+console.log(c.spineTextAllowed === false ? "PASS no spine text <79" : "FAIL spine text rule"); if (c.spineTextAllowed) fails++;
+c = K.compute({ binding: "hardcover", paper: "std-color", trimW: 6, trimH: 9, pages: 100 });
+console.log(c.warnings.length ? "PASS hc std colour warns" : "FAIL"); if (!c.warnings.length) fails++;
+c = K.compute({ binding: "paperback", paper: "bw-white", trimW: 6, trimH: 9, pages: 120, rtl: true });
+eq("RTL barcode lower-left of back: back on right, barcode x", c.barcode.x, c.spineRect.x + c.spineRect.w + 0.25, 0.0001);
+console.log(fails ? "FAILED " + fails : "ALL PASS"); process.exit(fails ? 1 : 0);
