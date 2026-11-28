@@ -4,7 +4,7 @@
 (function () {
   const NS = window.CBBP, B = NS.book;
   const STORE = "cbb-puzzles-cfg-v1";
-  const TYPE_ORDER = ["sudoku", "wordsearch", "maze", "crossword", "scramble", "cryptogram"];
+  const TYPE_ORDER = ["sudoku", "wordsearch", "maze", "crossword", "scramble", "cryptogram", "kakuro"];
   const SOLS = [1, 2, 3, 4, 6, 8, 9, 12, 16];
   let current = null;
 

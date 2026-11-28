@@ -12,7 +12,7 @@
 
   const files = [];
   if (!(window.jspdf && window.jspdf.jsPDF)) files.push(shellVendor + "jspdf.umd.min.js");
-  ["rng", "themes", "crossword-data", "render", "sudoku-core", "sudoku", "wordsearch", "maze", "crossword", "scramble", "cryptogram", "book", "ui"]
+  ["rng", "themes", "crossword-data", "render", "sudoku-core", "sudoku", "wordsearch", "maze", "crossword", "scramble", "cryptogram", "kakuro", "book", "ui"]
     .forEach((n) => files.push(dir + "js/" + n + ".js"));
 
   let i = 0;

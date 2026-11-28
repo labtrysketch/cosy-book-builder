@@ -167,24 +167,31 @@
     const c = g.content; let y = c.y + 0.1;
     P.text("How to play", c.x + c.w / 2, y + 0.3, { size: 28, align: "center", font: "head", bold: true, color: pal.ink });
     sprinkle(P, pal, c.x + c.w / 2, y + 0.62, 1.6, 5); y += 1.0;
-    const size = cfg.sets.some((s) => s.params && s.params.largePrint) ? 15 : 13, lh = (size * 1.45) / 72;
-    const seen = new Set();
+    const secs = [], seen = new Set();
     for (const s of cfg.sets) {
       const key = s.type + JSON.stringify(s.params.size || s.params.shape || ""); if (seen.has(key)) continue; seen.add(key);
       const t = NS.types[s.type];
       let label = t.label;
       if (s.type === "sudoku") label += ` (${s.params.size}×${s.params.size})`;
       if (s.type === "maze") label += s.params.shape === "circle" ? " (circular)" : " (rectangular)";
+      secs.push({ label, lines: t.howTo(s.params) });
+    }
+    const room = c.y + c.h - 1.9 - y;                         // keep the difficulty legend and name line clear
+    const heightAt = (sz) => { const l = (sz * 1.45) / 72; let h = 0; for (const sec of secs) { h += 0.5; for (const line of sec.lines) h += NS.wrapText(P, line, c.w - 0.35, sz, { font: "body" }).length * l + l * 0.25; h += 0.18; } return h; };
+    let size = cfg.sets.some((s) => s.params && s.params.largePrint) ? 15 : 13;
+    while (size > 7.5 && heightAt(size) > room) size -= 0.5;
+    const lh = (size * 1.45) / 72;
+    for (const sec of secs) {
+      if (y + 0.5 + lh > c.y + c.h - 1.9) break;
       P.rect(c.x, y - 0.02, c.w, 0.36, { fill: pal.light, r: 0.1 });
-      P.text(label, c.x + 0.15, y + 0.16, { size: size + 3, font: "head", bold: true, base: "mid", color: pal.accent });
+      P.text(sec.label, c.x + 0.15, y + 0.16, { size: Math.min(size + 3, 16), font: "head", bold: true, base: "mid", color: pal.accent });
       y += 0.5;
-      for (const line of t.howTo(s.params)) {
+      for (const line of sec.lines) {
         const ls = NS.wrapText(P, line, c.w - 0.35, size, { font: "body" });
         ls.forEach((ln, i) => { P.text(ln, c.x + (i ? 0.35 : 0.2), y + lh * 0.8, { size, font: "body", color: pal.ink }); if (i === 0) NS.heart(P, c.x + 0.07, y + lh * 0.45, 0.04, { fill: pal.accent2 }); y += lh; });
         y += lh * 0.25;
       }
       y += 0.18;
-      if (y > c.y + c.h - 2.2) break;
     }
     // difficulty legend
     const ly = Math.min(c.y + c.h - 1.5, y + 0.1);
