@@ -54,8 +54,48 @@
     return project.data[id];
   }
 
+  const IDB_NAME = "cosy-book-builder";
+  const IDB_STORE = "project";
+
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbSave(project) {
+    try {
+      const db = await idbOpen();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(project, "current");
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function idbLoad() {
+    try {
+      const db = await idbOpen();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get("current");
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) { return null; }
+  }
+
   function saveLocal(project) {
     project.updatedAt = Date.now();
+    idbSave(project);
     try { localStorage.setItem(KEY, JSON.stringify(project)); return true; }
     catch (e) { return false; }
   }
@@ -66,6 +106,12 @@
       if (!t) return null;
       return normalize(JSON.parse(t));
     } catch (e) { return null; }
+  }
+
+  async function loadAny() {
+    const fromIdb = await idbLoad();
+    if (fromIdb) return normalize(fromIdb);
+    return loadLocal();
   }
 
   function clearLocal() { try { localStorage.removeItem(KEY); } catch (e) {} }
@@ -89,5 +135,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
-  CBB.Project = { KEY, defaults, normalize, moduleData, saveLocal, loadLocal, clearLocal, toJSON, fromJSON, downloadJSON };
+  CBB.Project = { KEY, defaults, normalize, moduleData, saveLocal, loadLocal, loadAny, idbSave, clearLocal, toJSON, fromJSON, downloadJSON };
 })();

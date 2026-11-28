@@ -41,7 +41,13 @@
 
   function scheduleSave() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { CBB.Project.saveLocal(project); }, 400);
+    saveTimer = setTimeout(() => {
+      const ok = CBB.Project.saveLocal(project);
+      if (!ok && !scheduleSave._warned) {
+        scheduleSave._warned = true;
+        toast("This book is too large for cookie-style autosave, so it’s kept in this browser’s private storage. Use Save JSON for a backup.");
+      }
+    }, 400);
   }
 
   function updateChrome() {
@@ -102,8 +108,8 @@
     if (msg) toast(msg);
   }
 
-  function boot() {
-    const saved = CBB.Project.loadLocal();
+  async function boot() {
+    const saved = (CBB.Project.loadAny && await CBB.Project.loadAny()) || CBB.Project.loadLocal();
     project = saved || CBB.Project.defaults();
     CBB.S = project;
     $("projName").addEventListener("input", e => {

@@ -8,7 +8,10 @@
       id: t.id, label: t.label, group: "Pages", variants: [], needsImage: t.id === "colouring", hasSpacing: t.id !== "blank" && t.id !== "colouring"
     }));
   }
-  function typeById(id) { return catalog().find(t => t.id === id) || catalog()[0]; }
+  function typeById(id) {
+    if (id === "imported") return { id: "imported", label: "Imported page", group: "Import", variants: [], needsImage: true, hasSpacing: false };
+    return catalog().find(t => t.id === id) || catalog()[0];
+  }
 
   function readImage(input) {
     const file = input.files && input.files[0];
@@ -25,7 +28,7 @@
   function render(container, project, api) {
     const K = api.KDP, B = api.Builder;
     const form = CBB.Project.moduleData(project, "interior-form");
-    if (!form.type) Object.assign(form, { type: "lined", variant: "", count: 24, spacing: 0.35, color: "#8A96B0", image: null, imageName: "" });
+    if (!form.type) Object.assign(form, { type: "lined", variant: "", count: 24, spacing: 0.35, color: "#8A96B0", image: null, imageName: "", pageNumbers: "" });
 
     container.innerHTML = `
       <div class="view view-split">
@@ -58,6 +61,13 @@
               </label>
               <p class="hint" id="imgName"></p>
             </div>
+            <label class="row" id="numbersRow"><span>Page numbers</span>
+              <select id="pageNumbers">
+                <option value="">None</option>
+                <option value="center">Centre footer</option>
+                <option value="outer">Outside footer</option>
+              </select>
+            </label>
             <label class="row">Add pages
               <input type="number" id="count" min="1" max="828" value="24">
             </label>
@@ -67,6 +77,12 @@
             <h3>3 · Page list</h3>
             <p class="hint" id="pageCount"></p>
             <div class="section-list" id="sectionList"></div>
+            <div class="btn-row">
+              <label class="btn">Import PDF or PNG pages
+                <input type="file" id="importPages" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
+              </label>
+            </div>
+            <p class="hint">Drop in Tangent Templates (or any PDF/PNG) to add them as pages you can reorder, then export with the rest of the book.</p>
           </div>
         </div>
         <div class="card">
@@ -128,6 +144,7 @@
         if (v && v.spacing) { form.spacing = v.spacing; $("spacing").value = form.spacing; $("spacingVal").textContent = Number(form.spacing).toFixed(2) + " in"; }
       }
       $("spacingRow").hidden = t.hasSpacing === false;
+      $("numbersRow").hidden = t.id === "blank";
       $("colouringHint").hidden = !t.needsImage;
       $("imgName").textContent = form.imageName ? "Using " + form.imageName : "";
     }
@@ -239,13 +256,17 @@
           ctx.strokeRect(0, K.BLEED * scale, trim.w * scale, trim.h * scale);
         }
       }
-      const opt = { spacing: at.section.spacing, color: at.section.color, image: null, variant: at.section.variant, opts: at.section.opts || {} };
+      const opt = {
+        spacing: at.section.spacing, color: at.section.color, image: null,
+        variant: at.section.variant, opts: at.section.opts || {},
+        sheet, margins, pageIndex: i, pageCount: pages
+      };
       const drawT = (img) => {
         opt.image = img || null;
         const draw = (CBB.Generators && CBB.Generators.draw) || CBB.Templates.draw;
         draw(CBB.Export.canvasPainter(ctx, scale), at.section.type, box, opt);
       };
-      if (at.section.type === "colouring" && at.section.image) {
+      if (at.section.image) {
         CBB.Export.loadImage(at.section.image).then(drawT).catch(() => drawT(null));
       } else drawT(null);
       const t = typeById(at.section.type);
@@ -277,13 +298,33 @@
         api.toast("Image ready — add colouring pages to use it.");
       }).catch(e => api.toast(e.message));
     });
+    $("pageNumbers").value = form.pageNumbers || "";
+    $("pageNumbers").addEventListener("change", e => { form.pageNumbers = e.target.value; });
     $("addBtn").addEventListener("click", () => {
       const sec = B.newSection(form.type, form.count, form);
       sec.variant = form.variant || "";
+      sec.opts = Object.assign({}, sec.opts, { pageNumbers: form.type === "blank" ? "" : (form.pageNumbers || "") });
       project.sections.push(sec);
       project.preview = B.pageCount(project.sections) - sec.count;
       api.changed();
       refresh();
+    });
+    $("importPages").addEventListener("change", ev => {
+      const files = ev.target.files;
+      ev.target.value = "";
+      if (!files || !files.length) return;
+      api.toast("Importing pages…");
+      CBB.Import.filesToPages(files, (name, i, n) => {
+        api.toast("Reading " + name + (n > 1 ? " (" + i + " of " + n + ")" : "") + "…");
+      }).then(pages => {
+        const secs = CBB.Import.toSections(pages);
+        if (!secs.length) { api.toast("No pages found in that file."); return; }
+        project.sections.push.apply(project.sections, secs);
+        project.preview = B.pageCount(project.sections) - secs.length;
+        api.changed();
+        refresh();
+        api.toast("Added " + secs.length + " imported page" + (secs.length === 1 ? "" : "s") + ".");
+      }).catch(e => api.toast(e.message || "Could not import those pages."));
     });
     $("prevPage").addEventListener("click", () => { project.preview = Math.max(0, (project.preview | 0) - 1); api.changed(); preview(); });
     $("nextPage").addEventListener("click", () => { project.preview = (project.preview | 0) + 1; api.changed(); preview(); });

@@ -111,14 +111,18 @@
       const at = B.pageAt(state.sections, i);
       const m = K.pageMargins(i, pages, state.bleed);
       const box = K.contentBox(sheet, m);
-      if (at && at.section.type === "colouring" && at.section.image && !cache.has(at.section.id)) {
+      if (at && at.section.image && !cache.has(at.section.id)) {
         try {
           const im = await loadImage(at.section.image);
           im._cbbFmt = (at.section.imageName || "").toLowerCase().endsWith(".jpg") || (at.section.image || "").startsWith("data:image/jpeg") ? "JPEG" : "PNG";
           cache.set(at.section.id, im);
         } catch (e) { cache.set(at.section.id, null); }
       }
-      const opt = at ? { spacing: at.section.spacing, color: at.section.color, image: cache.get(at.section.id) || null, variant: at.section.variant, opts: at.section.opts || {} } : {};
+      const opt = at ? {
+        spacing: at.section.spacing, color: at.section.color,
+        image: cache.get(at.section.id) || null, variant: at.section.variant,
+        opts: at.section.opts || {}, sheet, margins: m, pageIndex: i, pageCount: pages
+      } : { sheet, pageIndex: i, pageCount: pages };
       const draw = (CBB.Generators && CBB.Generators.draw) || T.draw;
       draw(painter, at ? at.section.type : "blank", box, opt);
     }
