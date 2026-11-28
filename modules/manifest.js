@@ -8,5 +8,6 @@ window.CBB_MODULE_SCRIPTS = [
   "modules/research/listing.js",
   "modules/cover/cover.js",
   "modules/puzzles/puzzles.js",
-  "modules/colouring/colouring.js"
+  "modules/colouring/colouring.js",
+  "modules/tangent/tangent.js"
 ];
