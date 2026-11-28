@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puzzle Creator · Cosy Book Builder</title>
+<meta name="description" content="Make Sudoku, word search, maze, crossword, word scramble and cryptogram puzzle books for Amazon KDP. Print-ready vector PDF with answer key.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235BC8D2'/%3E%3Cpath d='M32 46s-14-8-14-19a8 8 0 0 1 14-5 8 8 0 0 1 14 5c0 11-14 19-14 19z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/puzzles.css">
+</head>
+<body class="pz-page">
+<header class="pz-top">
+  <a class="pz-back" id="backLink" href="../../">← Cosy Book Builder</a>
+  <div class="pz-brand">
+    <svg class="pz-mascot" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BC8D2"/><ellipse cx="32" cy="36" rx="20" ry="17" fill="#fff"/><circle cx="24" cy="35" r="2.6" fill="#1D2459"/><circle cx="40" cy="35" r="2.6" fill="#1D2459"/><path d="M28.5 41q3.5 3 7 0" stroke="#1D2459" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="19" cy="40" rx="3.5" ry="2.2" fill="#FFB5C8"/><ellipse cx="45" cy="40" rx="3.5" ry="2.2" fill="#FFB5C8"/><path d="M20 22q-3-9 4-11 2 5-1 11zM44 22q3-9-4-11-2 5 1 11z" fill="#fff"/></svg>
+    <div><h1>Puzzle Creator</h1><p>Sudoku, word search, mazes &amp; more, ready for Amazon KDP</p></div>
+  </div>
+  </header>
+
+<div id="pzRoot"></div>
+
+<script src="../../vendor/jspdf.umd.min.js"></script>
+<script src="js/rng.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/crossword-data.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sudoku-core.js"></script>
+<script src="js/sudoku.js"></script>
+<script src="js/wordsearch.js"></script>
+<script src="js/maze.js"></script>
+<script src="js/crossword.js"></script>
+<script src="js/scramble.js"></script>
+<script src="js/cryptogram.js"></script>
+<script src="js/book.js"></script>
+<script src="js/ui.js"></script>
+<script>CBBP.ui.mount(document.getElementById("pzRoot"));</script>
+</body>
+</html>
