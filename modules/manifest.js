@@ -10,5 +10,6 @@ window.CBB_MODULE_SCRIPTS = [
   "modules/puzzles/puzzles.js",
   "modules/colouring/colouring.js",
   "modules/tangent/tangent.js",
-  "modules/wizard/wizard.js"
+  "modules/wizard/wizard.js",
+  "modules/review/review.js"
 ];
