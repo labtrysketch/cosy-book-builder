@@ -2,7 +2,10 @@
    Add one path per feature module, then put the file under modules/.
    See MODULES.md for the registerModule contract. */
 window.CBB_MODULE_SCRIPTS = [
-  // "modules/research/research.js",
+  "modules/research/data.js",
+  "modules/research/logic.js",
+  "modules/research/research.js",
+  "modules/research/listing.js",
   // "modules/cover/cover.js",
   // "modules/puzzles/puzzles.js"
 ];
