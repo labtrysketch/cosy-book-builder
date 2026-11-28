@@ -1,0 +1,46 @@
+/* Book Wizard — guided flow */
+.cbb-wiz { display: flex; flex-direction: column; gap: 16px; min-height: calc(100vh - 120px); max-width: 980px; }
+.cbb-wiz h2 { margin: 0 0 4px; font-size: 1.45rem; color: #2C2A7A; }
+.cbb-wiz .lead { margin: 0 0 12px; color: #3a3a5c; line-height: 1.45; }
+.cbb-wiz-prog { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: 2px 0 8px; }
+.cbb-wiz-step { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.cbb-wiz-step:last-child { flex: 0 0 auto; }
+.cbb-wiz-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #2C2A7A; background: #e8f7f8; border: 2px solid #8ED9DE; flex: 0 0 auto; }
+.cbb-wiz-step.on .cbb-wiz-dot { background: #1557C0; color: #fff; border-color: #1557C0; }
+.cbb-wiz-step.done .cbb-wiz-dot { background: #2C2A7A; color: #fff; border-color: #2C2A7A; }
+.cbb-wiz-lab { font-size: 12px; font-weight: 600; color: #5a5a7a; white-space: nowrap; }
+.cbb-wiz-step.on .cbb-wiz-lab { color: #1557C0; }
+.cbb-wiz-step.done .cbb-wiz-lab { color: #2C2A7A; }
+.cbb-wiz-line { height: 3px; flex: 1; min-width: 12px; margin: 0 6px; background: #d7eef0; border-radius: 2px; align-self: flex-start; margin-top: 12px; }
+.cbb-wiz-step.done + .cbb-wiz-line, .cbb-wiz-step.on + .cbb-wiz-line { background: #8ED9DE; }
+.cbb-wiz-bar { height: 6px; background: #e8f7f8; border-radius: 99px; overflow: hidden; }
+.cbb-wiz-bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8ED9DE, #1557C0); border-radius: 99px; transition: width .25s ease; }
+.cbb-wiz-body { flex: 1; min-height: 0; }
+.cbb-wiz-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; bottom: 0; background: linear-gradient(#fffc 70%, #fff); padding: 10px 0 4px; z-index: 2; }
+.cbb-wiz-foot .grow { flex: 1; }
+.cbb-wiz-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 14px 0; }
+.cbb-wiz-type { text-align: left; border: 2px solid #d7eef0; background: #fff; border-radius: 14px; padding: 14px 14px 12px; cursor: pointer; color: inherit; font: inherit; }
+.cbb-wiz-type:hover { border-color: #8ED9DE; }
+.cbb-wiz-type.on { border-color: #1557C0; background: #f3fbff; box-shadow: 0 0 0 3px rgba(21,87,192,.12); }
+.cbb-wiz-type .ico { font-size: 1.6rem; display: block; margin-bottom: 6px; }
+.cbb-wiz-type b { display: block; color: #2C2A7A; margin-bottom: 4px; }
+.cbb-wiz-type span { display: block; font-size: 12.5px; color: #5a5a7a; line-height: 1.35; }
+.cbb-wiz-field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 14px; font-weight: 600; color: #2C2A7A; }
+.cbb-wiz-field input, .cbb-wiz-field select { font: inherit; font-weight: 500; padding: 8px 10px; border: 1.5px solid #c9e4e8; border-radius: 8px; color: #222; }
+.cbb-wiz-field input:focus, .cbb-wiz-field select:focus { outline: 2px solid #8ED9DE; border-color: #1557C0; }
+.cbb-wiz-status { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #e8f7f8; color: #2C2A7A; font-weight: 600; }
+.cbb-wiz-status.ok { background: #e4f8ea; color: #0d6a32; }
+.cbb-wiz-status.wait { background: #fff4d6; color: #7a4b00; }
+.cbb-wiz-thumb { width: 200px; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #d7eef0; background: #fff; display: block; margin: 10px 0; }
+.cbb-wiz-check { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cbb-wiz-check li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #f6fbfb; border: 1px solid #d7eef0; }
+.cbb-wiz-check li.ok { background: #e4f8ea; border-color: #b6e6c4; }
+.cbb-wiz-check li.bad { background: #fff1f1; border-color: #f3c4c4; }
+.cbb-wiz-check .mark { font-weight: 700; min-width: 1.2em; }
+.cbb-wiz-kw, .cbb-wiz-list { border: 1px solid #d7eef0; border-radius: 12px; padding: 8px; background: #fff; max-height: min(62vh, 720px); overflow: auto; }
+.cbb-wiz-stars { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.cbb-wiz-stars .chip { background: #fff4d6; color: #5a3a00; border-radius: 99px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; }
+.cbb-wiz-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .cbb-wiz-sizes { grid-template-columns: 1fr; } .cbb-wiz-lab { display: none; } }
+.cbb-wiz .btn.primary { background: #1557C0; color: #fff; }
+.cbb-wiz a.btn { text-decoration: none; display: inline-flex; align-items: center; }

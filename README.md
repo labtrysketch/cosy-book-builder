@@ -8,7 +8,8 @@ Richer interiors (comic, recipe, Cornell, sheet music, handwriting, and the rest
 
 ## What’s in this foundation
 
-- A left sidebar (Research, Create, Puzzles, Listing). Create includes **Interior** and **Cover template**. Other features plug in through the contract in [MODULES.md](MODULES.md).
+- The **Book Wizard** is the landing view and the first sidebar item. It walks through type → keywords → size → interior → cover → listing → finish, and saves your place in the project.
+- A left sidebar (Start, Research, Create, Puzzles, Listing). Create includes **Interior** and **Cover template**. Other features plug in through the contract in [MODULES.md](MODULES.md).
 - **Project files:** autosave in this browser (IndexedDB, with a localStorage fallback) plus Save JSON / Open JSON.
 - **KDP geometry:** trim sizes 5×8, 5.5×8.5, 6×9, 7×10, 8×10, 8.5×8.5, 8.5×11; optional 0.125 in bleed; inside margins that grow with page count per KDP’s rules.
 - **Page builder:** add N pages of a basic template (blank with page numbers, lined, dot grid, graph), **Import PDF or PNG pages** (for Tangent Templates), reorder or delete sections, preview facing-page gutters, and export a print-ready interior PDF at true size.
@@ -18,6 +19,6 @@ Sister apps (sidebar): [Tile maker](https://smile-tile.vercel.app), [Sketchpad](
 
 ## Quick try
 
-1. Open the app, leave the trim at 6 × 9 in, pick **Lined**, and click **Add pages** (24).
-2. Optionally **Import PDF or PNG pages** to drop in Tangent template pages. Flip through the preview — odd pages have the wider gutter on the left.
-3. **Export interior PDF** for the manuscript, and **Create → Cover template** to download the wrap PNG.
+1. Open the app — it lands on the **Book Wizard**. Name a lined/journal notebook, go Next through Niche and Size (leave 6 × 9 in).
+2. On Interior, **Open page builder**, add 24 lined pages, then come back and press **Done, next**. Finish the cover and listing steps, or skip ahead to Finish.
+3. On Finish, download the interior PDF and use **Publish on KDP** (it only opens kdp.amazon.com — nothing is uploaded for you).

@@ -3,7 +3,7 @@
   const CBB = (window.CBB = window.CBB || {});
   const $ = id => document.getElementById(id);
   let project = CBB.Project.defaults();
-  let activeId = "interior";
+  let activeId = "book-wizard";
   let saveTimer = 0;
   let currentMod = null;
 
@@ -78,7 +78,7 @@
   }
 
   function show(id) {
-    const mod = CBB.getModule(id) || CBB.listModules("create")[0] || CBB.listModules()[0];
+    const mod = CBB.getModule(id) || CBB.getModule("book-wizard") || CBB.listModules("start")[0] || CBB.listModules("create")[0] || CBB.listModules()[0];
     if (!mod) return;
     if (currentMod && currentMod.destroy && currentMod.id !== mod.id) {
       try { currentMod.destroy(); } catch (e) { console.warn(e); }
@@ -139,6 +139,7 @@
       toast("Building the PDF…");
       try {
         const r = await CBB.Export.exportPdf(project);
+        try { const w = CBB.Project.moduleData(project, "book-wizard"); w.exportedInterior = true; } catch (e) {}
         toast("Saved " + r.name);
       } catch (e) { toast(e.message || "Could not export the PDF."); }
       updateChrome();

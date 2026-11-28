@@ -157,6 +157,7 @@
         const snap = hist[hi] || snapshot();
         localStorage.setItem(LS_KEY, JSON.stringify({ savedAt: Date.now(), snap }));
         const md = api.moduleData("cover-designer"); md.setup = JSON.parse(JSON.stringify(D.setup)); md.savedAt = Date.now();
+        try { const w = canvas.getWidth() || 1; md.thumb = canvas.toDataURL({ format: "jpeg", quality: 0.7, multiplier: Math.min(1, 280 / w) }); } catch (e) { /* no thumb */ }
         api.changed();
         D.emit("saved", Date.now());
       } catch (e) { D.emit("saved", null); toast("Autosave is full. Use Save project to keep your work."); }

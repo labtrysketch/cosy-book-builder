@@ -2,6 +2,7 @@
 (() => {
   const CBB = (window.CBB = window.CBB || {});
   const SECTIONS = [
+    { id: "start",    label: "Start" },
     { id: "research", label: "Research" },
     { id: "create",   label: "Create" },
     { id: "puzzles",  label: "Puzzles" },

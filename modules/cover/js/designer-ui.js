@@ -393,6 +393,7 @@
       exportPdf: () => busy("Building PDF", async () => {
         const blob = await CBB.CoverExport.pdf(canvas, D.spec, ctrl);
         api.download(blob, stem() + "-KDP-wrap.pdf");
+        try { api.moduleData("cover-designer").exportedPdf = true; const w = api.moduleData("book-wizard"); if (w) w.exportedCover = true; api.changed(); } catch (e) {}
         const u = D.setup.units, sp = D.spec;
         toast(`PDF ${KK.fmt(sp.W, u)} × ${KK.fmt(sp.H, u)} saved.` + warnSummary());
       }),

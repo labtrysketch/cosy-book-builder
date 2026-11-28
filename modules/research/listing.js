@@ -240,4 +240,49 @@
   reg({ id: 'market-snapshot', section: 'research', label: 'Market snapshot', icon: '🛍️', order: 20, render: V.renderSnapshot });
   reg({ id: 'niche-scorer', section: 'research', label: 'Niche scorer', icon: '🎯', order: 30, render: V.renderNiche });
   reg({ id: 'listing-creator', section: 'listing', label: 'Listing creator', icon: '✍️', order: 10, render: renderListing });
+
+  /* Small helpers for the Book Wizard (and anyone else) — no UI rewrite. */
+  function listingPages(inp, project) {
+    const n = parseInt(inp && inp.pages, 10);
+    if (n) return Math.max(24, n);
+    try { const pc = window.CBB && CBB.Builder ? CBB.Builder.pageCount(project.sections) : 0; if (pc > 0) return pc; } catch (e) { /* ignore */ }
+    return (inp && D.TYPES[inp.type] && D.TYPES[inp.type].pages) || 24;
+  }
+  function listingHealth(api, project) {
+    const st = S(api), inp = st.listing.inputs || JSON.parse(JSON.stringify(DEFAULT_INPUTS)), f = st.listing.f;
+    if (!f) return null;
+    return L.health({ title: f.title, subtitle: f.subtitle, boxes: f.boxes, description: f.description, price: f.price }, Object.assign({}, inp, { pages: listingPages(inp, project) }));
+  }
+  function listingPlain(api) {
+    const f = (S(api).listing || {}).f;
+    if (!f) return '';
+    const cats = (f.cats && f.cats.categories) || [];
+    return ['TITLE: ' + (f.title || ''), 'SUBTITLE: ' + (f.subtitle || ''), '', 'BACKEND KEYWORDS:', ...(f.boxes || []).map((b, i) => (i + 1) + '. ' + b), '',
+      'CATEGORIES:', ...cats.map((c) => '- ' + (c.path || c)), '', 'PRICE: ' + (f.price != null ? '$' + Number(f.price).toFixed(2) : ''), '', 'DESCRIPTION (HTML):', f.description || ''].join('\n');
+  }
+  const TYPE_FROM_WIZARD = { lined: 'lined', tangent: 'lined', colouring: 'coloring', puzzles: 'sudoku' };
+  function prefillListing(api, project, fields) {
+    const st = S(api);
+    if (!st.listing.inputs) st.listing.inputs = JSON.parse(JSON.stringify(DEFAULT_INPUTS));
+    const inp = st.listing.inputs, src = fields || {};
+    if (src.type) inp.type = TYPE_FROM_WIZARD[src.type] || (D.TYPES[src.type] ? src.type : inp.type);
+    if (src.niche != null && String(src.niche).trim()) inp.niche = String(src.niche).trim();
+    if (src.trim) inp.trim = src.trim;
+    if (src.pages != null && src.pages !== '') inp.pages = String(src.pages);
+    if (src.keywords && src.keywords.length) inp.keywords = src.keywords.slice();
+    else if ((!inp.keywords || !inp.keywords.length) && st.favs && st.favs.length) inp.keywords = st.favs.map((f) => f.keyword);
+    if (src.ink) inp.ink = src.ink;
+    save(api);
+    return inp;
+  }
+  RL.prefillListing = prefillListing;
+  RL.listingHealth = listingHealth;
+  RL.listingPlain = listingPlain;
+  RL.renderListing = renderListing;
+  RL.copyListing = function (api) {
+    const text = listingPlain(api);
+    if (!text) return false;
+    copyText(text, api, 'Whole listing');
+    return true;
+  };
 })();
