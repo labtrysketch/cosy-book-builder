@@ -11,5 +11,6 @@ window.CBB_MODULE_SCRIPTS = [
   "modules/colouring/colouring.js",
   "modules/tangent/tangent.js",
   "modules/wizard/wizard.js",
-  "modules/review/review.js"
+  "modules/review/review.js",
+  "modules/planner/planner.js"
 ];

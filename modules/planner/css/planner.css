@@ -1,0 +1,8 @@
+.planner-view .pl-controls { flex-wrap: wrap; gap: 12px; }
+.planner-view .pl-main { display: grid; grid-template-columns: minmax(300px, 540px) 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+.planner-view #pl-canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: var(--shadow); margin-top: 8px; }
+.planner-view .pl-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.planner-view .pl-pic { border: 1px dashed var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.planner-view .pl-pic input { max-width: 100%; font-size: 12px; }
+.planner-view .pl-pic-name { font-weight: 600; color: var(--indigo); }
+@media (max-width: 900px) { .planner-view .pl-main { grid-template-columns: 1fr; } }
