@@ -46,6 +46,9 @@
     const url = URL.createObjectURL(new Blob([page.svg], { type: "image/svg+xml" })); urls.set(page.id, { svg: page.svg, url }); return url;
   }
 
+  const textUrls = new Map();
+  function urlForText(svg) { let u = textUrls.get(svg); if (!u) { u = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); textUrls.set(svg, u); if (textUrls.size > 200) { const k = textUrls.keys().next().value; URL.revokeObjectURL(textUrls.get(k)); textUrls.delete(k); } } return u; }
+
   /* ---------- adding pages ---------- */
   async function addFiles(files, atIndex) {
     const all = Array.from(files || []), svgs = all.filter(f => /\.svg$/i.test(f.name) || f.type === "image/svg+xml");
@@ -131,6 +134,10 @@
         clip.appendChild(im);
       } else { clip.innerHTML = '<div class="sp-bad">Can’t read this SVG’s size</div>'; }
     } else if (s && (s.type === "title" || s.type === "copyright")) X().drawFront(htmlSurface(clip, scale), s.type, L, i);
+    for (const it of X().overlaysFor(L, i)) {
+      if (it.type === "text") htmlSurface(clip, scale).text(it.text, it.x, it.y, it);
+      else { const f = X().fitBox(it.svg, it); if (!f) continue; const im = document.createElement("img"); im.src = urlForText(it.svg); im.alt = ""; im.draggable = false; im.style.cssText = `position:absolute;left:${f.x * scale}px;top:${f.y * scale}px;width:${f.w * scale}px;height:${f.h * scale}px`; clip.appendChild(im); }
+    }
     if (guides) {
       const g = M.st.book.guides, add = (cls, r) => { const d = document.createElement("div"); d.className = "sp-g " + cls; d.style.cssText = `left:${r.x * scale}px;top:${r.y * scale}px;width:${r.w * scale}px;height:${r.h * scale}px`; el.appendChild(d); return d; };
       if (g.gutter) { const t = bx.trim, w = bx.inside; add("sp-gut", { x: bx.recto ? t.x : t.x + t.w - w, y: t.y, w, h: t.h }); }
@@ -420,5 +427,5 @@
   }
   function unmount() { if (M && M.keyh) document.removeEventListener("keydown", M.keyh); urls.forEach(c => URL.revokeObjectURL(c.url)); urls.clear(); M = null; }
 
-  CBB.SvgPagesUI = { mount, unmount, cleanSvg, ensureSize };
+  CBB.SvgPagesUI = { mount, unmount, cleanSvg, ensureSize, urlForText, refresh: () => { if (M) renderAll(); } };
 })();

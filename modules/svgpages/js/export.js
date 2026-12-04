@@ -51,7 +51,7 @@
     const trim = K().trimById(project.trimId), bleed = !!project.bleed, book = bookOf(project, st);
     const seq = C.sequence(st.pages, book), n = seq.length;
     const boxFor = (i) => C.boxes(trim, bleed, i, n, st.book.margin == null ? 0.5 : st.book.margin, K());
-    return { trim, bleed, book, seq, count: n, sheet: K().sheetSize(trim, bleed), boxFor };
+    return { trim, bleed, book, seq, count: n, sheet: K().sheetSize(trim, bleed), boxFor, project, st };
   }
 
   /* ---- front pages (one drawing routine, two surfaces: jsPDF and canvas) ---- */
@@ -117,6 +117,31 @@
     return true;
   }
 
+  /* ---- overlays: other modules (page corners) add small things on top of any page ----
+     CBB.SvgPagesOverlays.push((L, i) => [ {type:"svg", svg, x, y, w, h, anchor:"br"|"bl"|"c"} | {type:"text", text, x, y, size, font:"body"|"head", align, color} ]) */
+  CBB.SvgPagesOverlays = CBB.SvgPagesOverlays || [];
+  function overlaysFor(L, i) { const out = []; for (const f of CBB.SvgPagesOverlays) { try { const r = f(L, i); if (r && r.length) out.push(...r); } catch (e) { console.warn("overlay failed", e); } } return out; }
+  function fitBox(svgText, it) {
+    const m = C.measure(svgText); if (!m) return null;
+    const s = Math.min(it.w / m.aspect, it.h), w = s * m.aspect, h = s;
+    const x = it.anchor === "bl" ? it.x : it.anchor === "br" ? it.x + it.w - w : it.x + (it.w - w) / 2, y = it.anchor === "bl" || it.anchor === "br" ? it.y + it.h - h : it.y + (it.h - h) / 2;
+    return { m, x, y, w, h };
+  }
+  async function drawOverlayVector(doc, it, holder, T) {
+    if (it.type === "text") return T.text(it.text, it.x, it.y, it);
+    const f = fitBox(it.svg, it); if (!f) return;
+    const parsed = new DOMParser().parseFromString(C.forRender(it.svg, f.m.vb, f.w * 72, f.h * 72), "image/svg+xml"); if (parsed.querySelector("parsererror")) return;
+    const el = document.importNode(parsed.documentElement, true); el.querySelectorAll("script,foreignObject").forEach(n => n.remove());
+    holder.innerHTML = ""; holder.appendChild(el);
+    await doc.svg(el, { x: f.x * 72, y: f.y * 72, width: f.w * 72, height: f.h * 72 }); holder.innerHTML = "";
+  }
+  async function drawOverlayRaster(ctx, it, scale, CT) {
+    if (it.type === "text") return CT.text(it.text, it.x, it.y, it);
+    const f = fitBox(it.svg, it); if (!f) return;
+    const url = URL.createObjectURL(new Blob([C.forRender(it.svg, f.m.vb, Math.round(f.w * scale), Math.round(f.h * scale))], { type: "image/svg+xml" }));
+    try { const im = await loadImg(url); ctx.drawImage(im, f.x * scale, f.y * scale, f.w * scale, f.h * scale); } finally { URL.revokeObjectURL(url); }
+  }
+
   const wait = () => new Promise(r => setTimeout(r, 0));
   /* mode: "vector" | "raster" (300 DPI pictures, art only; text stays live text) */
   async function exportBookPdf(project, st, opt) {
@@ -142,11 +167,13 @@
             if (mode === "raster") {
               const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
               ok = await drawRaster(ctx, s.page, L, i, DPI);
+              if (ok) { const CT = canvasSurface(ctx, await ensureCanvasFonts(), DPI); for (const it of overlaysFor(L, i)) await drawOverlayRaster(ctx, it, DPI, CT); }
               if (ok) doc.addImage(cv.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, W, H, undefined, "FAST");
             } else ok = await drawVector(doc, s.page, L, i, holder);
           } catch (e) { problems.push((s.page.name || "page") + ": " + (e.message || e)); }
           if (!ok && !problems.some(p => p.startsWith(s.page.name + ":"))) problems.push(s.page.name + ": could not read the SVG size");
         }
+        if (!(mode === "raster" && s.type === "art")) { try { for (const it of overlaysFor(L, i)) await drawOverlayVector(doc, it, holder, T); } catch (e) { problems.push("page " + (i + 1) + " corner: " + (e.message || e)); } }
       }
     } finally { holder.remove(); }
     const name = C.slug(st.book.titleText || project.name, "colouring-book") + "-interior-" + L.trim.id.replace(".", "_") + "-" + L.count + "p.pdf";
@@ -160,6 +187,7 @@
     const s = L.seq[i];
     if (s.type === "art") await drawRaster(ctx, s.page, L, i, DPI);
     else if (s.type === "title" || s.type === "copyright") drawFront(canvasSurface(ctx, fonts, DPI), s.type, L, i);
+    { const CT = canvasSurface(ctx, fonts, DPI); for (const it of overlaysFor(L, i)) await drawOverlayRaster(ctx, it, DPI, CT); }
     return cv.toDataURL("image/jpeg", 0.95);
   }
   async function addToInterior(project, st, onProgress) {
@@ -167,7 +195,7 @@
     for (let i = 0; i < L.count; i++) {
       if (onProgress) onProgress(i + 1, L.count); await wait();
       const s = L.seq[i];
-      if (s.type === "art" || s.type === "title" || s.type === "copyright") {
+      if (s.type === "art" || s.type === "title" || s.type === "copyright" || overlaysFor(L, i).length) {
         const url = await pageDataUrl(project, st, L, i, fonts);
         secs.push(Bd.newSection("imported", 1, { image: url, imageName: "artboard-" + String(i + 1).padStart(3, "0") + ".jpg", opts: { src: "svgpages" } }));
       } else { const last = secs[secs.length - 1]; if (last && last.type === "blank" && last.opts && last.opts.src === "svgpages") last.count++; else secs.push(Bd.newSection("blank", 1, { variant: "plain", opts: { src: "svgpages" } })); }
@@ -177,5 +205,5 @@
     return { pages: L.count };
   }
 
-  CBB.SvgPagesExport = { canvasSurface, DPI, layout, bookOf, defaultCopy, drawFront, exportBookPdf, addToInterior, ensureVector, ensureFonts, ensureCanvasFonts, placedSvg, artInfo };
+  CBB.SvgPagesExport = { overlaysFor, fitBox, canvasSurface, DPI, layout, bookOf, defaultCopy, drawFront, exportBookPdf, addToInterior, ensureVector, ensureFonts, ensureCanvasFonts, placedSvg, artInfo };
 })();
