@@ -3,7 +3,7 @@
   const CBB = (window.CBB = window.CBB || {});
   const K = () => CBB.CoverKDP;
 
-  const DEFAULT = () => ({ binding: "paperback", paper: "bw-white", trimId: "6x9", customW: 6, customH: 9, pages: 120, units: "in", rtl: false });
+  const DEFAULT = () => ({ binding: "paperback", paper: "bw-white", trimId: "8x10", customW: 8, customH: 10, pages: 120, units: "in", rtl: false });
 
   function normalize(s) {
     const d = DEFAULT(), o = Object.assign(d, s || {});
@@ -15,7 +15,7 @@
   }
   function trimDims(s) {
     if (s.trimId === "custom") return { w: Number(s.customW) || 6, h: Number(s.customH) || 9 };
-    const t = K().trimById(s.trimId) || K().trimById("6x9");
+    const t = K().trimById(s.trimId) || K().trimById("8x10");
     return { w: t.w, h: t.h };
   }
   function toInput(s) {

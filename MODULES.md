@@ -46,7 +46,7 @@ You may call `registerModule` more than once (one sidebar entry per view). If `i
 {
   version: 1,
   name: "Untitled book",
-  trimId: "6x9",          // see CBB.KDP.TRIMS
+  trimId: "8x10",         // default; see CBB.KDP.TRIMS
   bleed: false,
   paper: "white",         // "white" | "cream"
   sections: [],           // interior page sections (owned by the Interior view)

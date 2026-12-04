@@ -28,12 +28,12 @@
   D.STOP = ['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'with', 'in', 'on', 'at', 'by', 'from', 'is', 'it', 'my', 'your', '&', '|', '-', '–', '+', 'be', 'as'];
 
   D.TRIMS = [
+    { id: '8x10', label: '8 × 10 in (default)', words: '8x10' },
     { id: '6x9', label: '6 × 9 in (most popular)', words: '6x9' },
     { id: '8.5x11', label: '8.5 × 11 in (large)', words: '8.5x11' },
     { id: '5x8', label: '5 × 8 in', words: '5x8' },
     { id: '5.5x8.5', label: '5.5 × 8.5 in', words: '5.5x8.5' },
     { id: '7x10', label: '7 × 10 in', words: '7x10' },
-    { id: '8x10', label: '8 × 10 in', words: '8x10' },
     { id: '8.5x8.5', label: '8.5 × 8.5 in (square)', words: '8.5x8.5' },
   ];
 

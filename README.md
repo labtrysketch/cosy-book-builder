@@ -21,6 +21,6 @@ Sister apps (sidebar): [Tile maker](https://smile-tile.vercel.app), [Sketchpad](
 
 ## Quick try
 
-1. Open the app — it lands on the **Book Wizard**. Name a lined/journal notebook, go Next through Niche and Size (leave 6 × 9 in).
+1. Open the app — it lands on the **Book Wizard**. Name a lined/journal notebook, go Next through Niche and Size (8 × 10 in is the default; switch it any time).
 2. On Interior, **Open page builder**, add 24 lined pages, then come back and press **Done, next**. Finish the cover and listing steps, or skip ahead to Finish.
 3. On Finish, download the interior PDF and use **Publish on KDP** (it only opens kdp.amazon.com — nothing is uploaded for you).

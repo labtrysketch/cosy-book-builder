@@ -2,21 +2,21 @@
 (() => {
   const CBB = (window.CBB = window.CBB || {});
   const BLEED = 0.125;
-  const TRIMS = [
-    { id: "5x8",     w: 5,   h: 8,    label: "5 × 8 in" },
-    { id: "5.5x8.5", w: 5.5, h: 8.5,  label: "5.5 × 8.5 in" },
-    { id: "6x9",     w: 6,   h: 9,    label: "6 × 9 in" },
-    { id: "7x10",    w: 7,   h: 10,   label: "7 × 10 in" },
-    { id: "8x10",    w: 8,   h: 10,   label: "8 × 10 in" },
-    { id: "8.5x8.5", w: 8.5, h: 8.5,  label: "8.5 × 8.5 in" },
-    { id: "8.5x11",  w: 8.5, h: 11,   label: "8.5 × 11 in" }
+  /* KDP's standard paperback trim sizes (inches). */
+  const TRIM_LIST = [
+    [5, 8], [5.06, 7.81], [5.25, 8], [5.5, 8.5], [6, 9], [6.14, 9.21], [6.69, 9.61], [7, 10], [7.44, 9.69],
+    [7.5, 9.25], [8, 10], [8.25, 6], [8.25, 8.25], [8.25, 11], [8.27, 11.69], [8.5, 8.5], [8.5, 11]
   ];
+  const TRIMS = TRIM_LIST.map(([w, h]) => ({
+    id: w + "x" + h, w, h,
+    label: w + " × " + h + " in" + (w === 8.27 && h === 11.69 ? " (A4)" : w === 6 && h === 9 ? " (most popular)" : w === 8 && h === 10 ? " (default)" : "")
+  }));
   const PAPER = {
     white: { id: "white", label: "White", perPage: 0.002252 },
     cream: { id: "cream", label: "Cream", perPage: 0.0025 }
   };
 
-  function trimById(id) { return TRIMS.find(t => t.id === id) || TRIMS[2]; }
+  function trimById(id) { return TRIMS.find(t => t.id === id) || TRIMS.find(t => t.id === "8x10"); }
 
   function insideMargin(pages) {
     const n = Math.max(1, pages | 0);

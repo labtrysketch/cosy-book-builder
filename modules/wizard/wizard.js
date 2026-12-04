@@ -7,18 +7,19 @@
     { id: "lined", label: "Lined / journal notebook", hint: "A basic interior: lined, blank, dot grid or graph pages.", icon: "📓", module: "interior", open: "Open page builder" },
     { id: "tangent", label: "Tangent template book", hint: "Build the interior from your Tangent Library templates.", icon: "📚", module: "tangent-library", open: "Open Tangent Library" },
     { id: "colouring", label: "Colouring book", hint: "Clean up pictures and assemble a colouring interior.", icon: "🎨", module: "colouring", open: "Open Colouring Book Maker" },
+    { id: "svgbook", label: "SVG artboard book", hint: "Drop in SVGs or a folder, arrange them as pages, edit them, then export a vector PDF.", icon: "📐", module: "svgpages", open: "Open Artboards" },
     { id: "puzzles", label: "Puzzle book", hint: "Generate a puzzle paperback interior.", icon: "🧩", module: "puzzles", open: "Open Puzzles", optional: true }
   ];
   const STEPS = [
     { id: "type", label: "Type" },
-    { id: "keywords", label: "Keywords" },
     { id: "size", label: "Size" },
     { id: "interior", label: "Interior" },
+    { id: "keywords", label: "Title & keywords", optional: true },   /* optional, and after the interior: it never blocks building pages */
     { id: "cover", label: "Cover" },
     { id: "listing", label: "Listing" },
     { id: "finish", label: "Finish" }
   ];
-  const LISTING_TYPE = { lined: "lined", tangent: "lined", colouring: "coloring", puzzles: "sudoku" };
+  const LISTING_TYPE = { lined: "lined", tangent: "lined", colouring: "coloring", svgbook: "coloring", puzzles: "sudoku" };
 
   let cssOnce = false, poll = 0, mount = null, ctx = null;
 
@@ -68,6 +69,12 @@
         if (specs && specs.length) n = Math.max(n, specs.length);
       } catch (e) { /* ignore */ }
     }
+    if (bookType === "svgbook" && CBB.SvgPagesExport) {
+      try {
+        const sp = project.data && project.data.svgpages;
+        if (sp && sp.pages && sp.pages.length) n = Math.max(n, CBB.SvgPagesExport.layout(project, sp).count);
+      } catch (e) { /* ignore */ }
+    }
     if (bookType === "puzzles") {
       try {
         const md = api.moduleData("puzzles");
@@ -102,7 +109,7 @@
     if (!window.CBB_RL || !CBB_RL.prefillListing) return;
     CBB_RL.prefillListing(api, project, {
       type: w.bookType,
-      niche: w.niche,
+      niche: w.niche || ((project.name && project.name !== "Untitled book") ? project.name : ""),
       trim: project.trimId,
       pages: pageCount(project, api, w.bookType) || "",
       keywords: favKeywords(api),
@@ -144,7 +151,7 @@
     STEPS.forEach((s, i) => {
       const n = i + 1;
       const cls = n === step ? "on" : n < step ? "done" : "";
-      const item = el(`<div class="cbb-wiz-step ${cls}" data-goto="${n}" title="${esc(s.label)}"><span class="cbb-wiz-dot">${n < step ? "✓" : n}</span><span class="cbb-wiz-lab">${esc(s.label)}</span></div>`);
+      const item = el(`<div class="cbb-wiz-step ${cls}" data-goto="${n}" title="${esc(s.label)}"><span class="cbb-wiz-dot">${n < step ? "✓" : n}</span><span class="cbb-wiz-lab">${esc(s.label)}${s.optional ? " <small>(optional)</small>" : ""}</span></div>`);
       prog.appendChild(item);
       if (i < STEPS.length - 1) prog.appendChild(el(`<div class="cbb-wiz-line"></div>`));
     });
@@ -174,12 +181,13 @@
     const { project, api, w, step, go, container } = ctx2;
     body.innerHTML = "";
     foot.innerHTML = "";
-    if (step === 1) stepType(body, project, api, w);
-    else if (step === 2) stepKeywords(body, project, api, w);
-    else if (step === 3) stepSize(body, project, api, w);
-    else if (step === 4) stepInterior(body, project, api, w);
-    else if (step === 5) stepCover(body, project, api, w);
-    else if (step === 6) stepListing(body, project, api, w);
+    const sid = (STEPS[step - 1] || {}).id;
+    if (sid === "type") stepType(body, project, api, w);
+    else if (sid === "keywords") stepKeywords(body, project, api, w);
+    else if (sid === "size") stepSize(body, project, api, w);
+    else if (sid === "interior") stepInterior(body, project, api, w);
+    else if (sid === "cover") stepCover(body, project, api, w);
+    else if (sid === "listing") stepListing(body, project, api, w);
     else stepFinish(body, project, api, w);
 
     const back = el(`<button type="button" class="btn" data-act="back"${step === 1 ? " disabled" : ""}>Back</button>`);
@@ -187,16 +195,20 @@
     let nextLabel = step === STEPS.length ? "Stay here" : "Next";
     let nextDisabled = false;
     let extra = "";
-    if (step === 4 && !interiorReady(project, api, w.bookType)) {
+    if (sid === "interior" && !interiorReady(project, api, w.bookType)) {
       nextLabel = "Done, next";
       nextDisabled = true;
       extra = `<button type="button" class="btn ghost" data-act="anyway">Continue anyway</button>`;
       hint.textContent = `Add at least ${MIN} pages, then press Done, next. Your place is saved.`;
-    } else if (step === 4) {
+    } else if (sid === "interior") {
       nextLabel = "Done, next";
       hint.textContent = "Interior meets KDP’s 24-page minimum.";
     } else if (step === STEPS.length) {
       nextDisabled = true;
+    }
+    if (sid === "keywords") {
+      extra = `<button type="button" class="btn ghost" data-act="anyway">Skip for now</button>`;
+      hint.textContent = "Optional. Your title may change once the interior is done. Skip any time and come back later.";
     }
     const next = el(`<button type="button" class="btn primary" data-act="next"${nextDisabled ? " disabled" : ""}>${esc(nextLabel)}</button>`);
     foot.append(back);
@@ -209,8 +221,7 @@
       if (b.dataset.act === "back") go(step - 1);
       if (b.dataset.act === "next" && step < STEPS.length) {
         if (step === 1 && !(project.name || "").trim()) { project.name = "Untitled book"; api.changed(); }
-        if (step === 2) { /* stars live in research */ }
-        go(step + 1);
+                go(step + 1);
       }
       if (b.dataset.act === "anyway") go(step + 1);
     });
@@ -241,7 +252,7 @@
     body.appendChild(el(`<div>
       <h2>What are you making?</h2>
       <p class="lead">Pick a book type and give it a name. You can change this later — the wizard remembers where you left off.</p>
-      <label class="cbb-wiz-field">Book name
+      <label class="cbb-wiz-field">Working name (optional, you can rename it later)
         <input type="text" id="wizName" maxlength="120" placeholder="e.g. Cosy Frog Journal" value="${esc(project.name || "")}">
       </label>
       <div class="cbb-wiz-types">${cards}</div>
@@ -428,7 +439,11 @@
       if (act === "dl-interior") {
         if (!CBB.Export || !CBB.Export.exportPdf) { api.toast("The interior exporter is not ready."); return; }
         try {
-          const r = await CBB.Export.exportPdf(project);
+          let r;
+          if (w.bookType === "svgbook" && CBB.SvgPagesExport && project.data.svgpages && project.data.svgpages.pages.length) {
+            const out = await CBB.SvgPagesExport.exportBookPdf(project, project.data.svgpages);
+            api.download(out.blob, out.name); r = { name: out.name };
+          } else r = await CBB.Export.exportPdf(project);
           w.exportedInterior = true; api.changed();
           api.toast("Saved " + (r && r.name ? r.name : "interior PDF"));
           render(mount, project, api);

@@ -24,7 +24,7 @@
   function defaultConfig() {
     return {
       title: "Cosy Sudoku", subtitle: "100 relaxing puzzles with solutions", author: "", seed: "cosy-" + Math.floor(1000 + Math.random() * 9000),
-      trimId: "8.5x11", bleed: false, outer: 0.5, gutterExtra: 0.25, fontSet: "fredoka", palette: "cosy",
+      trimId: "8x10", bleed: false, outer: 0.5, gutterExtra: 0.25, fontSet: "fredoka", palette: "cosy",
       answerKey: true, howTo: true, closing: "Thank you for solving with us! If this book brought you a cosy moment, a short review would mean the world to a small publisher.",
       sets: [{ type: "sudoku", params: { size: 9, largePrint: false, symmetric: false }, count: 100, plan: "ramp", perPage: 2, solPerPage: 6 }]
     };

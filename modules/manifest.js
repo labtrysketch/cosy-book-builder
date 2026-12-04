@@ -9,6 +9,7 @@ window.CBB_MODULE_SCRIPTS = [
   "modules/cover/cover.js",
   "modules/puzzles/puzzles.js",
   "modules/colouring/colouring.js",
+  "modules/svgpages/svgpages.js",
   "modules/tangent/tangent.js",
   "modules/wizard/wizard.js",
   "modules/review/review.js",

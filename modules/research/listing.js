@@ -4,7 +4,7 @@
   const RL = window.CBB_RL, L = RL.logic, D = RL.DATA;
   const { h, add, clear, money, debounce, copyText, download, S, save, root, banner } = RL.ui;
 
-  const DEFAULT_INPUTS = { type: 'lined', niche: '', audience: 'adults', audienceCustom: '', trim: '6x9', pages: '', ink: 'bw', spelling: 'cozy', keywords: [] };
+  const DEFAULT_INPUTS = { type: 'lined', niche: '', audience: 'adults', audienceCustom: '', trim: '8x10', pages: '', ink: 'bw', spelling: 'cozy', keywords: [] };
 
   function renderListing(container, project, api) {
     const st = S(api);

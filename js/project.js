@@ -7,7 +7,7 @@
     return {
       version: 1,
       name: "Untitled book",
-      trimId: "6x9",
+      trimId: "8x10",
       bleed: false,
       paper: "white",
       sections: [],
