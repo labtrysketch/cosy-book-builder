@@ -45,7 +45,7 @@
   }
   function defaultCopy(b, name) {
     const y = new Date().getFullYear(), who = (b && b.author) || "the author";
-    return [(name || "Colouring book"), "", "Copyright © " + y + " " + who + ". All rights reserved.", "", "No part of this book may be reproduced, stored or shared in any form without written permission from the author, except for brief quotations in reviews.", "", "First edition " + y + "."].join("\n");
+    return [(name || "Colouring book"), "", "Copyright " + y + " " + who + ". All rights reserved.", "", "No part of this book may be reproduced, stored or shared in any form without written permission from the author, except for brief quotations in reviews.", "", "First edition " + y + "."].join("\n");
   }
   function layout(project, st) {
     const trim = K().trimById(project.trimId), bleed = !!project.bleed, book = bookOf(project, st);
@@ -67,11 +67,18 @@
       String(bk.copyText || "").split("\n").forEach((raw, k) => { if (!raw.trim()) { y += 10 * 0.9 / 72; return; } for (const ln of T.wrap(raw, bx.safe.w, 10, "body")) { T.text(ln, x, y, { size: k === 0 ? 11 : 10, font: "body", align: "left", color: "#333333" }); y += 10 * 1.45 / 72; } });
     }
   }
+  /* The embedded fonts only hold basic Latin plus a few marks. A character they lack makes jsPDF drop the rest of the line, so swap or drop them first. */
+  const KEEP_BODY = /[\u00B7\u00E9\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026]/;
+  function safeText(str, role) {
+    let t = String(str == null ? "" : str).replace(/\u00A9/g, "(c)").replace(/\u00AE/g, "(R)").replace(/\u2122/g, "(TM)").replace(/\u00A0/g, " ");
+    if (role === "head") t = t.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...");
+    return t.replace(/[^\u0000-\u007E]/g, (c) => (role !== "head" && KEEP_BODY.test(c)) || (role === "head" && /[\u2605\u2665]/.test(c)) ? c : "");
+  }
   function pdfSurface(doc, fonts) {
     const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
     return {
-      text(str, x, y, o) { const c = hex(o.color || "#000000"); doc.setTextColor(c[0], c[1], c[2]); doc.setFont(fonts[o.font] || "helvetica", "normal"); doc.setFontSize(o.size); doc.text(str, x * 72, y * 72, { align: o.align || "left", baseline: "alphabetic" }); },
-      wrap(str, w, size, role) { doc.setFont(fonts[role] || "helvetica", "normal"); doc.setFontSize(size); return doc.splitTextToSize(str, w * 72); }
+      text(str, x, y, o) { const c = hex(o.color || "#000000"); doc.setTextColor(c[0], c[1], c[2]); doc.setFont(fonts[o.font] || "helvetica", "normal"); doc.setFontSize(o.size); doc.text(safeText(str, o.font), x * 72, y * 72, { align: o.align || "left", baseline: "alphabetic" }); },
+      wrap(str, w, size, role) { doc.setFont(fonts[role] || "helvetica", "normal"); doc.setFontSize(size); return doc.splitTextToSize(safeText(str, role), w * 72); }
     };
   }
   function canvasSurface(ctx, fonts, scale) {
