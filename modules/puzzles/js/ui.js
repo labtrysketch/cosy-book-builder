@@ -370,7 +370,7 @@
       bar.style.width = "100%"; $("progressText").textContent = "";
       const sh = B.sheetFor(cfg), c = book.checks;
       res.hidden = false;
-      res.innerHTML = `<b>Your PDF is ready!</b> ${book.pages.length} pages, ${(blob.size / 1048576).toFixed(1)} MB, made in ${((Date.now() - t0) / 1000).toFixed(1)}s.<br>
+      res.innerHTML = `<b>Your PDF is ready!</b> ${book.pages.length} pages, ${(blob.size / 1048576).toFixed(1)} MB, ⏱ Generated in ${((Date.now() - t0) / 1000).toFixed(1)} s.<br>
         ✅ ${c.ok} of ${c.total} puzzles passed their checks (unique solution / one route / every word found once).${c.bad.length ? "<br>⚠️ " + c.bad.length + " need a look: " + esc(c.bad.slice(0, 3).map((b) => "#" + b.number + " " + b.msg).join("; ")) : ""}<br>
         Page size ${sh.w} × ${sh.h} in. <a href="${url}" download="${esc(name)}">Download again</a>`;
     } catch (e) {
@@ -387,6 +387,8 @@
     /* ---------- go ---------- */
     if (!document.fonts || !NS.registerCanvasFonts) {}
     NS.loadFontData("fredoka").then(() => NS.registerCanvasFonts("fredoka")).then(() => NS.loadFontData("nunito")).then(() => NS.registerCanvasFonts("nunito")).catch(() => {});
+    /* add-on modules (graded.js) read and change the live config through this */
+    NS.ui.live = { get cfg() { return cfg; }, get sel() { return sel; }, changed: (full) => changed(full), refresh: () => { syncStep2(); renderStep1(); }, root };
     initStep2(); syncStep2(); renderStep1();
     const onResize = () => { clearTimeout(window.__pzrz); window.__pzrz = setTimeout(() => alive && drawPreview(), 150); };
     window.addEventListener("resize", onResize);

@@ -97,7 +97,7 @@
   }
 
   NS.pdfPainter = function (doc, fs, names, ox = 0, oy = 0) {
-    const P = base("pdf", fs, names);
+    const P = base("pdf", fs, names); P.doc = doc;
     const fam = (role) => names[role] || "helvetica";
     const setF = (o) => {
       const role = o && o.font === "head" ? "head" : "body";
@@ -154,7 +154,7 @@
   };
 
   NS.canvasPainter = function (ctx, scale, fs) {
-    const P = base("canvas", fs, null);
+    const P = base("canvas", fs, null); P.ctx = ctx;
     P.ox = 0; P.oy = 0;
     P.setOrigin = (x, y) => { P.ox = x; P.oy = y; };
     const fam = (o) => {

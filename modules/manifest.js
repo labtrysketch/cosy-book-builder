@@ -8,11 +8,13 @@ window.CBB_MODULE_SCRIPTS = [
   "modules/research/listing.js",
   "modules/cover/cover.js",
   "modules/puzzles/puzzles.js",
+  "modules/flipbook/flipbook.js",
   "modules/colouring/colouring.js",
   "modules/svgpages/svgpages.js",
   "modules/corners/corners.js",
   "modules/tangent/tangent.js",
   "modules/wizard/wizard.js",
   "modules/review/review.js",
-  "modules/planner/planner.js"
+  "modules/planner/planner.js",
+  "modules/progress/progress.js"
 ];

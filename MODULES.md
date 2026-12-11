@@ -104,3 +104,24 @@ Wrap your root in `<div class="view">` so padding matches. Do not restyle `body`
 - Pull or rebase onto `main` before every push.
 - Do not rewrite `index.html`, `js/app.js`, `js/registry.js`, `js/project.js`, or other teams’ folders.
 - Adding a new script tag is not required if the path is in `modules/manifest.js`.
+
+## Puzzle Creator hooks (added Dec 2026)
+
+Puzzle Creator (`modules/puzzles/js/book.js`) exposes `CBBP.bookHooks` so add-ons plug in without editing it:
+
+| hook | signature | used by |
+|---|---|---|
+| `planDiff` | `(set, i, cfg) => "easy"…or null` | graded Sudoku exact counts |
+| `beforeBuild` | `async (cfg, onProgress, cancel)` | graded Sudoku (Web Worker), flip-book frame prep |
+| `prePuzzle` | `(cfg, spec, set) => puzzle or null` | graded Sudoku (saved puzzles) |
+| `geom` | `(cfg, g, page, pages)` (may shrink `g.content`) | flip-book keeps puzzles clear of the corner |
+| `afterPage` | `(P, cfg, pages, index, g)` (`P.doc` = jsPDF, `P.ctx` = canvas) | flip-book draws its frame |
+| `pdfDoc` | `(doc, cfg, book)` | pdf-stamp (repeatable PDFs) |
+
+Add-on files: `modules/puzzles/js/graded-core.js` + `graded.js` (technique-graded Sudoku with exact Easy/Medium/Hard counts,
+uniqueness check, rotation/mirror-proof duplicate check, Web Worker), `modules/puzzles/js/pdf-stamp.js`,
+`modules/flipbook/` (Flip-book corner panel: MP4/MOV/GIF/ZIP/PNG or Page corners frames → black & white, player, how-to),
+`modules/progress/progress.js` (Book progress % meter + "Continue where you left off?").
+Book progress: any module can call `CBB.Progress.register({ id, label, weight, done(project) })`.
+Everything is stored in the project (`data.puzzles.graded`, `data.flipbook`), so Save JSON → Open → Make PDF gives the same file.
+Browser test: `/workspace/products/cbb-merge/tests/merge-test.js` (outside the repo).

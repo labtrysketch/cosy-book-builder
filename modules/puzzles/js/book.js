@@ -3,14 +3,18 @@
 (function (root) {
   const NS = (root.CBBP = root.CBBP || {});
   const BLEED = 0.125;
+  /* Hook points for add-on modules (graded Sudoku, flip-book corner, saved PDF stamp). See MODULES.md "Puzzle Creator hooks". */
+  const H = (NS.bookHooks = NS.bookHooks || {});
+  ["planDiff", "beforeBuild", "prePuzzle", "geom", "afterPage", "pdfDoc"].forEach((k) => { H[k] = H[k] || []; });
 
-  const TRIMS = [
+  const SHELL_TRIMS = root.CBB && root.CBB.KDP && Array.isArray(root.CBB.KDP.TRIMS) ? root.CBB.KDP.TRIMS : null;
+  const TRIMS = SHELL_TRIMS ? SHELL_TRIMS.map((t) => ({ id: t.id, w: t.w, h: t.h, label: t.label || `${t.w} × ${t.h} in` })) : [
     { id: "5x8", w: 5, h: 8 }, { id: "5.25x8", w: 5.25, h: 8 }, { id: "5.5x8.5", w: 5.5, h: 8.5 },
     { id: "6x9", w: 6, h: 9 }, { id: "6.14x9.21", w: 6.14, h: 9.21 }, { id: "7x10", w: 7, h: 10 },
     { id: "7.5x9.25", w: 7.5, h: 9.25 }, { id: "8x10", w: 8, h: 10 }, { id: "8.25x8.25", w: 8.25, h: 8.25 },
     { id: "8.5x8.5", w: 8.5, h: 8.5 }, { id: "8.5x11", w: 8.5, h: 11 }
   ].map((t) => Object.assign(t, { label: `${t.w} × ${t.h} in` }));
-  const trimById = (id) => TRIMS.find((t) => t.id === id) || TRIMS.find((t) => t.id === "8.5x11");
+  const trimById = (id) => TRIMS.find((t) => t.id === id) || TRIMS.find((t) => t.id === "8x10");
 
   function kdpInside(pages) {                  // KDP minimum inside (gutter) margin by page count
     if (pages <= 150) return 0.375; if (pages <= 300) return 0.5; if (pages <= 500) return 0.625;
@@ -54,7 +58,7 @@
         number++;
         out.push({
           setIndex: si, idx: i, number, type: s.type,
-          diff: diffFor(s.plan, i, s.count, rng, t.difficulties),
+          diff: H.planDiff.reduce((d, h) => d || h(s, i, cfg), null) || diffFor(s.plan, i, s.count, rng, t.difficulties),
           seed: `${cfg.seed}|${s.type}|${si}|${i}`
         });
       }
@@ -303,8 +307,10 @@
     const pal = NS.palettes[cfg.palette] || NS.palettes.cosy;
     const g = pageGeom(cfg, index, totalOverride || pages.length);
     const page = pages[index];
+    H.geom.forEach((h) => h(cfg, g, page, pages));
     page.draw(g, P, pal);
     if (page.number) pageNumber(P, cfg, g, pal, index + 1);
+    H.afterPage.forEach((h) => h(P, cfg, pages, index, g));
     return g;
   }
 
@@ -339,8 +345,8 @@
       const sp = specs[k], set = cfg.sets[sp.setIndex], t = NS.types[sp.type];
       const body = bodyBoxFor(cfg, set);
       const params = Object.assign({}, set.params, { _index: sp.idx, _bookSeed: cfg.seed });
-      let p;
-      try { p = t.generate(params, sp.diff, sp.seed, { aspect: body.w / body.h, index: sp.idx }); }
+      let p = H.prePuzzle.reduce((x, h) => x || h(cfg, sp, set), null);
+      if (!p) try { p = t.generate(params, sp.diff, sp.seed, { aspect: body.w / body.h, index: sp.idx }); }
       catch (e) { throw new Error(`${t.label} #${sp.number}: ${e.message}`); }
       p.number = sp.number; p.setIndex = sp.setIndex; p.title = p.title || "";
       p.check = t.verify(p);
@@ -351,6 +357,7 @@
     return out;
   }
   async function buildBook(cfg, onProgress, cancel) {
+    for (const h of H.beforeBuild) await h(cfg, onProgress, cancel);
     const puzzles = await generatePuzzles(cfg, onProgress, cancel);
     const pages = layoutPages(cfg, puzzles);
     const bad = puzzles.filter((p) => !p.check.ok);
@@ -365,6 +372,7 @@
     const { fs, names } = await NS.registerPdfFonts(doc, cfg.fontSet);
     const P = NS.pdfPainter(doc, fs, names);
     doc.setProperties({ title: cfg.title, author: cfg.author || "", subject: "Puzzle book interior", creator: "Cosy Book Builder - Puzzle Creator" });
+    H.pdfDoc.forEach((h) => h(doc, cfg, book));
     const n = book.pages.length;
     for (let i = 0; i < n; i++) {
       if (cancel && cancel.cancelled) throw new Error("cancelled");
