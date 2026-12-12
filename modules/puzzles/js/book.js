@@ -5,7 +5,7 @@
   const BLEED = 0.125;
   /* Hook points for add-on modules (graded Sudoku, flip-book corner, saved PDF stamp). See MODULES.md "Puzzle Creator hooks". */
   const H = (NS.bookHooks = NS.bookHooks || {});
-  ["planDiff", "beforeBuild", "prePuzzle", "geom", "afterPage", "pdfDoc"].forEach((k) => { H[k] = H[k] || []; });
+  ["planDiff", "beforeBuild", "prePuzzle", "geom", "afterPage", "pdfDoc", "layout", "puzzleBox", "afterPuzzle"].forEach((k) => { H[k] = H[k] || []; });
 
   const SHELL_TRIMS = root.CBB && root.CBB.KDP && Array.isArray(root.CBB.KDP.TRIMS) ? root.CBB.KDP.TRIMS : null;
   const TRIMS = SHELL_TRIMS ? SHELL_TRIMS.map((t) => ({ id: t.id, w: t.w, h: t.h, label: t.label || `${t.w} × ${t.h} in` })) : [
@@ -231,8 +231,11 @@
       const dl = p.type === "sudoku" ? p.label : p.diff;
       drawStars(P, pal, r.x + r.w, r.y + hh * 0.55, NS.diffStars[dl], fs * 0.5 / 72 * 1.0 + 0.02);
       P.line(r.x, r.y + hh * 0.95, r.x + r.w, r.y + hh * 0.95, { lw: 0.8, color: pal.accent2, cap: "round" });
-      const body = { x: r.x, y: r.y + hh + 0.04, w: r.w, h: r.h - hh - 0.04 };
+      let body = { x: r.x, y: r.y + hh + 0.04, w: r.w, h: r.h - hh - 0.04 };
+      const slot = body;
+      body = H.puzzleBox.reduce((b, h) => h(b, p, set, cfg, { pal, solution: false, slot: r }) || b, body);
       t.draw(P, p, body, { pal, solution: false });
+      H.afterPuzzle.forEach((h) => h(P, p, slot, body, set, cfg, g, pal));
     });
     P.tag && P.tag(null);
   }
@@ -249,7 +252,9 @@
       const lh = 0.24;
       P.tag && P.tag({ puzzle: p.number, kind: "solution" });
       P.text(`Puzzle ${p.number}`, cx + gr.cw / 2, cy + lh * 0.55, { size: 9.5, font: "head", bold: true, align: "center", base: "mid", color: pal.ink });
-      NS.types[p.type].draw(P, p, { x: cx, y: cy + lh, w: gr.cw, h: gr.ch - lh }, { pal, solution: true, mini: true });
+      let sb = { x: cx, y: cy + lh, w: gr.cw, h: gr.ch - lh };
+      sb = H.puzzleBox.reduce((b, h) => h(b, p, set, cfg, { pal, solution: true, mini: true }) || b, sb);
+      NS.types[p.type].draw(P, p, sb, { pal, solution: true, mini: true });
     });
     P.tag && P.tag(null);
   }
@@ -299,6 +304,7 @@
       });
     }
     nonBlank((g, P, pal) => endPage(cfg, g, P, pal), "end", { number: false });
+    H.layout.forEach((h) => h(cfg, pages, puzzles));
     while (pages.length < 24 || pages.length % 2) nonBlank((g, P, pal) => notesPage(cfg, g, P, pal), "notes", { number: false });
     return pages;
   }
