@@ -146,7 +146,9 @@ Answers are at the back of the book. Happy puzzling!`;
       sync();
       const iv = setInterval(() => { if (!document.body.contains(box)) return clearInterval(iv); if (!box.contains(document.activeElement)) sync(); }, 1500);
     }
-    const anchor = root.querySelector("#pz_gradedCard") || root.querySelector(".pz-left .pz-card");
+    // keep the numbered 1 / 2 / 3 cards in order: this card goes right after "2 Book size & look"
+    const cards = Array.from(root.querySelectorAll(".pz-left > .pz-card"));
+    const anchor = cards.find((c) => { const n = c.querySelector(".pz-num"); return n && n.textContent.trim() === "2"; }) || cards[cards.length - 1];
     if (anchor) {
       const card = document.createElement("div"); card.className = "pz-card"; card.id = "pz_howToCard";
       card.innerHTML = `<h2><span class="pz-num">✎</span> How to Play text</h2>
