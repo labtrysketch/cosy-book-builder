@@ -94,7 +94,7 @@
     for (let i = 0; i < n; i++) { const x = cx - w / 2 + (w * i) / (n - 1); if (i % 2) NS.heart(P, x, y, 0.09, { fill: pal.accent2 }); else NS.star(P, x, y, 0.1, { fill: pal.soft, stroke: pal.accent, lw: 0.6 }); }
   }
   H.layout.push((cfg, pages) => {
-    if (!cfg.howToText || !String(cfg.howToText).trim()) return;      // empty: keep the current default page
+    if (!cfg.howToText || !String(cfg.howToText).trim()) return;      // empty: keep the current default page (howto-text.js fills the box before print)
     const i = pages.findIndex((p) => p.kind === "howto"); if (i < 0) return;
     const mk = (k) => ({ kind: "howto", number: false, custom: true, draw(g, P, pal) {
       // paginate with the real painter so wrapping matches the PDF exactly

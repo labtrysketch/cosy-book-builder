@@ -162,7 +162,7 @@
       title: (cfg && cfg.title) || (p && p.name) || "",
       seed: (cfg && cfg.seed) || "",
       sets: cfg && cfg.sets ? cfg.sets.map(s => ({ type: s.type, count: s.count, plan: s.plan, perPage: s.perPage, solPerPage: s.solPerPage, params: s.params, exact: s.exact })) : [],
-      gridScale: cfg.gridScale, notesArea: cfg.notesArea, howToText: cfg.howToText, answerKey: cfg.answerKey,
+      gridScale: cfg.gridScale, notesArea: cfg.notesArea, howToText: cfg.howToText, howToEdited: cfg.howToEdited, howToTypes: cfg.howToTypes, answerKey: cfg.answerKey,
       fontSet: cfg.fontSet, palette: cfg.palette, outer: cfg.outer, gutterExtra: cfg.gutterExtra
     };
   }
