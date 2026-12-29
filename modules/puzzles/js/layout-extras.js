@@ -134,8 +134,10 @@ Answers are at the back of the book. Happy puzzling!`;
     const grid = per && per.closest(".pz-grid2");
     if (grid) {
       const box = document.createElement("div"); box.className = "pz-wide"; box.id = "pz_extras"; box.style.gridColumn = "1 / -1";
-      box.innerHTML = `<div class="pz-grid2">
-        <label>Grid size <span style="display:flex;gap:8px;align-items:center"><input id="pz_gridScale" type="range" min="60" max="110" step="5" style="flex:1"><input id="pz_gridScaleN" type="number" min="60" max="110" step="5" style="width:64px">%</span></label>
+      box.innerHTML = `<p class="pz-lbl" id="pz_extrasHead">Print size &amp; notes</p>
+        <p class="pz-hint">This scales how large the puzzle prints on the page. It is not the word search or Sudoku Grid size in Pick your puzzles.</p>
+        <div class="pz-grid2">
+        <label>Print scale <span style="display:flex;gap:8px;align-items:center"><input id="pz_gridScale" type="range" min="60" max="110" step="5" style="flex:1"><input id="pz_gridScaleN" type="number" min="60" max="110" step="5" style="width:64px">%</span></label>
         <label>Notes area (1 puzzle per page) <select id="pz_notesArea"><option value="off">Off</option><option value="lines">Lines</option><option value="dots">Dot grid</option></select></label></div>`;
       grid.appendChild(box);
       const r = box.querySelector("#pz_gridScale"), n = box.querySelector("#pz_gridScaleN"), na = box.querySelector("#pz_notesArea");
