@@ -1,0 +1,36 @@
+/* Recent list + working-folder panels, matching Cosy Book Builder. */
+.cbb-recent-back {
+  position: fixed; inset: 0; background: rgba(26, 24, 80, .28);
+  z-index: 80; display: flex; align-items: flex-start; justify-content: center;
+  padding: 24px 12px; overflow: auto;
+}
+.cbb-recent-panel {
+  width: min(640px, 100%);
+  background: #fff; border: 2px solid #C5E3E8; border-radius: 18px;
+  box-shadow: 0 8px 28px rgba(28, 40, 122, .16);
+  padding: 16px 16px 18px; color: #1A1850;
+}
+.cbb-recent-panel h3 { margin: 0 0 6px; font-size: 18px; }
+.cbb-recent-panel .hint { margin: 0 0 10px; }
+.cbb-recent-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+.cbb-recent-tools input[type=search] {
+  flex: 1; min-width: 160px; border: 2px solid #C5E3E8; border-radius: 10px; padding: 6px 8px;
+}
+.cbb-recent-list { display: flex; flex-direction: column; gap: 8px; max-height: min(60vh, 520px); overflow: auto; }
+.cbb-recent-row {
+  border: 2px solid #C5E3E8; border-radius: 14px; padding: 10px 12px; background: #F0FBFC;
+  display: grid; grid-template-columns: 1fr auto; gap: 8px; cursor: pointer;
+}
+.cbb-recent-row:hover { border-color: #1557C0; background: #fff; }
+.cbb-recent-row b { display: block; }
+.cbb-recent-row small { color: #5B6490; display: block; margin-top: 2px; }
+.cbb-recent-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; }
+.cbb-recent-empty { color: #5B6490; padding: 12px 4px; }
+.cbb-folder-note {
+  margin: 8px 12px 0; padding: 8px 12px; border-radius: 12px;
+  background: #D7F4F6; color: #1A1850; font-size: 13px;
+}
+.pz-recent-link { margin-top: 8px; }
+@media (max-width: 720px) {
+  .cbb-recent-row { grid-template-columns: 1fr; }
+}

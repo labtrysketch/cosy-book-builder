@@ -10,7 +10,8 @@ Richer interiors (comic, recipe, Cornell, sheet music, handwriting, and the rest
 
 - The **Book Wizard** is the landing view and the first sidebar item. It walks through type → keywords → size → interior → cover → listing → finish, and saves your place in the project.
 - A left sidebar (Start, Research, Create, Puzzles, Listing). Create includes **Interior** and **Cover template**. Other features plug in through the contract in [MODULES.md](MODULES.md).
-- **Project files:** autosave in this browser (IndexedDB, with a localStorage fallback) plus Save JSON / Open JSON.
+- **Project files:** autosave in this browser (IndexedDB, with a localStorage fallback) plus Save JSON / Open JSON. The menu bar’s **File** menu adds New Document, Open, Open Recent, Save, Save As, Import, and Choose working folder. Recent remembers book codes so the same code rebuilds the same puzzles.
+- **Menu bar:** File, Edit, View, Puzzles, Cover, Help. See [MENU-BAR.md](MENU-BAR.md) to reuse the bar in another app.
 - **KDP geometry:** trim sizes 5×8, 5.5×8.5, 6×9, 7×10, 8×10, 8.5×8.5, 8.5×11; optional 0.125 in bleed; inside margins that grow with page count per KDP’s rules.
 - **Page builder:** add N pages of a basic template (blank with page numbers, lined, dot grid, graph), **Import PDF or PNG pages** (for Tangent Templates), reorder or delete sections, preview facing-page gutters, and export a print-ready interior PDF at true size.
 - **Review marks** (under Listing): open an interior or cover PDF and stamp checks, Xs with comments, or numbered notes. Marks sit on a separate overlay — the original PDF is never changed. Export a fix list or a marked-up copy.

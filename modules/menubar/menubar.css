@@ -1,0 +1,107 @@
+/* Cosy menu bar — drop-in chrome. No app-specific rules. */
+.cmb {
+  --cmb-ink: #1A1850;
+  --cmb-muted: #5B6490;
+  --cmb-paper: #fff;
+  --cmb-line: #C5E3E8;
+  --cmb-hover: #D7F4F6;
+  --cmb-accent: #1557C0;
+  --cmb-bar: #F0FBFC;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex-wrap: wrap;
+  background: var(--cmb-bar);
+  border-bottom: 1px solid var(--cmb-line);
+  padding: 2px 8px;
+  font: 13.5px/1.3 "Avenir Next", "Nunito", "Gill Sans", "Trebuchet MS", ui-rounded, system-ui, sans-serif;
+  color: var(--cmb-ink);
+  position: relative;
+  z-index: 40;
+  user-select: none;
+}
+.cmb-phone-btn {
+  display: none;
+  border: 0;
+  background: transparent;
+  color: var(--cmb-ink);
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.cmb-menus { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; }
+.cmb-top {
+  border: 0;
+  background: transparent;
+  color: var(--cmb-ink);
+  font: inherit;
+  font-weight: 650;
+  padding: 7px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.cmb-top:hover, .cmb-top[aria-expanded="true"], .cmb-top.cmb-kbd {
+  background: var(--cmb-hover);
+}
+.cmb-drop {
+  position: absolute;
+  top: calc(100% + 4px);
+  min-width: 240px;
+  max-width: min(360px, calc(100vw - 16px));
+  background: var(--cmb-paper);
+  border: 2px solid var(--cmb-line);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(28, 40, 122, .16);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 50;
+}
+.cmb-drop[hidden] { display: none; }
+.cmb-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  text-align: left;
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--cmb-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.cmb-item:hover, .cmb-item.cmb-kbd { background: var(--cmb-hover); }
+.cmb-item:disabled { opacity: .4; cursor: default; }
+.cmb-item kbd {
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--cmb-muted);
+  white-space: nowrap;
+}
+.cmb-sep { height: 2px; background: #E3EEF2; margin: 4px 6px; border-radius: 2px; }
+.cmb-note {
+  padding: 6px 10px 8px;
+  font-size: 12px;
+  color: var(--cmb-muted);
+}
+@media (max-width: 720px) {
+  .cmb { padding: 4px 8px; }
+  .cmb-phone-btn { display: inline-flex; }
+  .cmb-menus { display: none; width: 100%; flex-direction: column; }
+  .cmb.cmb-open .cmb-menus { display: flex; }
+  .cmb-top { width: 100%; text-align: left; }
+  .cmb-drop {
+    position: static;
+    max-width: none;
+    width: 100%;
+    box-shadow: none;
+    border-radius: 12px;
+    margin: 0 0 6px;
+  }
+}
