@@ -94,7 +94,7 @@
     for (let i = 0; i < n; i++) { const x = cx - w / 2 + (w * i) / (n - 1); if (i % 2) NS.heart(P, x, y, 0.09, { fill: pal.accent2 }); else NS.star(P, x, y, 0.1, { fill: pal.soft, stroke: pal.accent, lw: 0.6 }); }
   }
   H.layout.push((cfg, pages) => {
-    if (!cfg.howToText || !String(cfg.howToText).trim()) return;      // empty: keep the current default page
+    if (!cfg.howToText || !String(cfg.howToText).trim()) return;      // empty: keep the current default page (howto-text.js fills the box before print)
     const i = pages.findIndex((p) => p.kind === "howto"); if (i < 0) return;
     const mk = (k) => ({ kind: "howto", number: false, custom: true, draw(g, P, pal) {
       // paginate with the real painter so wrapping matches the PDF exactly
@@ -134,17 +134,26 @@ Answers are at the back of the book. Happy puzzling!`;
     const grid = per && per.closest(".pz-grid2");
     if (grid) {
       const box = document.createElement("div"); box.className = "pz-wide"; box.id = "pz_extras"; box.style.gridColumn = "1 / -1";
-      box.innerHTML = `<div class="pz-grid2">
-        <label>Grid size <span style="display:flex;gap:8px;align-items:center"><input id="pz_gridScale" type="range" min="60" max="110" step="5" style="flex:1"><input id="pz_gridScaleN" type="number" min="60" max="110" step="5" style="width:64px">%</span></label>
+      box.innerHTML = `<p class="pz-lbl" id="pz_extrasHead">Print size &amp; notes</p>
+        <p class="pz-hint">This scales how large the puzzle prints on the page. It is not the word search or Sudoku Grid size in Pick your puzzles.</p>
+        <div class="pz-grid2">
+        <label>Print scale <span style="display:flex;gap:8px;align-items:center"><input id="pz_gridScale" type="range" min="60" max="110" step="5" style="flex:1"><input id="pz_gridScaleN" type="number" min="60" max="110" step="5" style="width:64px">%</span></label>
         <label>Notes area (1 puzzle per page) <select id="pz_notesArea"><option value="off">Off</option><option value="lines">Lines</option><option value="dots">Dot grid</option></select></label></div>`;
       grid.appendChild(box);
       const r = box.querySelector("#pz_gridScale"), n = box.querySelector("#pz_gridScaleN"), na = box.querySelector("#pz_notesArea");
-      const sync = () => { const v = Math.round(scaleOf(cfg) * 100); r.value = v; n.value = v; na.value = notesOf(cfg); };
+      const sync = () => {
+        const v = Math.round(scaleOf(cfg) * 100); r.value = v; n.value = v; na.value = notesOf(cfg);
+        const s = L.cfg.sets[L.sel] || L.cfg.sets[0];
+        const notesLab = na.closest("label");
+        if (notesLab) notesLab.hidden = !(s && +s.perPage === 1);
+      };
       const setS = (v) => { cfg.gridScale = Math.max(60, Math.min(110, Math.round(+v || 100))); sync(); L.changed(false); };
       r.oninput = () => setS(r.value); n.onchange = () => setS(n.value);
       na.onchange = () => { cfg.notesArea = na.value; L.changed(false); };
       sync();
       const iv = setInterval(() => { if (!document.body.contains(box)) return clearInterval(iv); if (!box.contains(document.activeElement)) sync(); }, 1500);
+      root.addEventListener("click", () => setTimeout(sync, 0));
+      root.addEventListener("change", () => setTimeout(sync, 0));
     }
     // keep the numbered 1 / 2 / 3 cards in order: this card goes right after "2 Book size & look"
     const cards = Array.from(root.querySelectorAll(".pz-left > .pz-card"));

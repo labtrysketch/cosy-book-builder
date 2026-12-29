@@ -105,7 +105,9 @@
       if (card.dataset.err) { $("gStatus").textContent = card.dataset.err; delete card.dataset.err; return; }
       if ($("gGen").disabled) return;
       const ok = cs.s.type === "sudoku" && (+cs.s.params.size || 9) === 9;
-      card.style.opacity = ok ? 1 : 0.55; $("gOn").disabled = !ok;
+      card.hidden = !ok;
+      card.style.display = ok ? "" : "none";
+      card.style.opacity = 1; $("gOn").disabled = !ok;
       $("gOn").checked = ok && cs.s.plan === "exact"; const c = countsOf(cs.s);
       if (!card.contains(document.activeElement)) { $("gE").value = c.easy; $("gM").value = c.medium; $("gH").value = c.hard; }
       const got = cached(keyOf(cs.c, cs.s, cs.si));
@@ -133,6 +135,8 @@
       finally { $("gGen").disabled = false; sync(); }
     };
     const iv = setInterval(() => { if (!document.body.contains(card)) return clearInterval(iv); sync(); }, 1200);
+    root.addEventListener("click", () => setTimeout(sync, 0));
+    root.addEventListener("change", () => setTimeout(sync, 0));
     sync();
   };
 })(typeof window !== "undefined" ? window : globalThis);

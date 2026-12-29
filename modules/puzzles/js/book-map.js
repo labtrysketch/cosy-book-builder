@@ -53,7 +53,7 @@
     const ans = labelOf("cAnswers"); if (ans) sg.appendChild(ans);
     const sp = labelOf("fSolPer"); if (sp) sg.appendChild(sp);
     sol.appendChild(sg);
-    const sn = document.createElement("p"); sn.className = "pz-mapnote"; sn.textContent = "Answer grids follow the Grid size setting in Puzzles."; sol.appendChild(sn);
+    const sn = document.createElement("p"); sn.className = "pz-mapnote"; sn.textContent = "Answer grids follow the Print scale setting in Puzzles."; sol.appendChild(sn);
 
     /* Thank-you */
     const ty = mk("💌 Thank-you page", false);
