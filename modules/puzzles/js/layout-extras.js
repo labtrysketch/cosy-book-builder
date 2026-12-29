@@ -141,12 +141,19 @@ Answers are at the back of the book. Happy puzzling!`;
         <label>Notes area (1 puzzle per page) <select id="pz_notesArea"><option value="off">Off</option><option value="lines">Lines</option><option value="dots">Dot grid</option></select></label></div>`;
       grid.appendChild(box);
       const r = box.querySelector("#pz_gridScale"), n = box.querySelector("#pz_gridScaleN"), na = box.querySelector("#pz_notesArea");
-      const sync = () => { const v = Math.round(scaleOf(cfg) * 100); r.value = v; n.value = v; na.value = notesOf(cfg); };
+      const sync = () => {
+        const v = Math.round(scaleOf(cfg) * 100); r.value = v; n.value = v; na.value = notesOf(cfg);
+        const s = L.cfg.sets[L.sel] || L.cfg.sets[0];
+        const notesLab = na.closest("label");
+        if (notesLab) notesLab.hidden = !(s && +s.perPage === 1);
+      };
       const setS = (v) => { cfg.gridScale = Math.max(60, Math.min(110, Math.round(+v || 100))); sync(); L.changed(false); };
       r.oninput = () => setS(r.value); n.onchange = () => setS(n.value);
       na.onchange = () => { cfg.notesArea = na.value; L.changed(false); };
       sync();
       const iv = setInterval(() => { if (!document.body.contains(box)) return clearInterval(iv); if (!box.contains(document.activeElement)) sync(); }, 1500);
+      root.addEventListener("click", () => setTimeout(sync, 0));
+      root.addEventListener("change", () => setTimeout(sync, 0));
     }
     // keep the numbered 1 / 2 / 3 cards in order: this card goes right after "2 Book size & look"
     const cards = Array.from(root.querySelectorAll(".pz-left > .pz-card"));

@@ -136,6 +136,7 @@
     };
     const iv = setInterval(() => { if (!document.body.contains(card)) return clearInterval(iv); sync(); }, 1200);
     root.addEventListener("click", () => setTimeout(sync, 0));
+    root.addEventListener("change", () => setTimeout(sync, 0));
     sync();
   };
 })(typeof window !== "undefined" ? window : globalThis);

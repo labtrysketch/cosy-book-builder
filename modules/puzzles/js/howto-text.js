@@ -138,6 +138,19 @@ Answers are at the back of the book. Happy puzzling!`;
     function syncWarn() {
       warn.hidden = !mismatch(cfg);
     }
+    function syncTypeControls() {
+      const s = (L.cfg.sets && L.cfg.sets[L.sel]) || (L.cfg.sets && L.cfg.sets[0]) || {};
+      const type = s.type;
+      const sudokuBtn = card.querySelector("#pz_howToSudoku");
+      if (sudokuBtn) sudokuBtn.hidden = type !== "sudoku";
+      const sel = bar.querySelector("#pz_howToPreset");
+      if (sel) Array.from(sel.options).forEach((o) => {
+        if (!o.value || o.value === "book") { o.hidden = false; return; }
+        if (o.value === "wordsearch-cosy" || o.value === "wordsearch") o.hidden = type !== "wordsearch";
+        else if (o.value === "sudoku-card") o.hidden = type !== "sudoku";
+        else o.hidden = o.value !== type;
+      });
+    }
     function applyText(text, edited) {
       cfg.howToText = text;
       cfg.howToEdited = !!edited;
@@ -204,9 +217,12 @@ Answers are at the back of the book. Happy puzzling!`;
         ta.value = L.cfg.howToText || "";
       }
       syncWarn();
+      syncTypeControls();
     }, 700);
+    root.addEventListener("click", () => setTimeout(syncTypeControls, 0));
 
     syncWarn();
+    syncTypeControls();
     L.changed(false);
   };
 

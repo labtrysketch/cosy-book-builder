@@ -152,8 +152,20 @@
     $("typeTiles").innerHTML = TYPE_ORDER.map((id) => { const t = NS.types[id]; return `<button type="button" class="pz-tile ${set().type === id ? "pz-sel" : ""}" data-t="${id}"><span class="pz-em">${t.icon}</span>${esc(t.label)}</button>`; }).join("");
     $("typeTiles").querySelectorAll(".pz-tile").forEach((el) => el.onclick = () => {
       const s = set(); if (s.type === el.dataset.t) return;
-      s.type = el.dataset.t; s.params = B.defaultParams(s.type); applyRecommended(s);
-      if (!NS.types[s.type].difficulties.includes(s.plan) && !["ramp", "ramp4", "mix"].includes(s.plan)) s.plan = "ramp";
+      s.byType = s.byType || {};
+      s.byType[s.type] = { params: JSON.parse(JSON.stringify(s.params || {})), count: s.count, plan: s.plan, perPage: s.perPage, solPerPage: s.solPerPage, exact: s.exact ? JSON.parse(JSON.stringify(s.exact)) : null };
+      const next = el.dataset.t, saved = s.byType[next];
+      s.type = next;
+      if (saved) {
+        s.params = Object.assign(B.defaultParams(next), JSON.parse(JSON.stringify(saved.params || {})));
+        s.count = saved.count; s.plan = saved.plan; s.perPage = saved.perPage; s.solPerPage = saved.solPerPage;
+        if (saved.exact) s.exact = JSON.parse(JSON.stringify(saved.exact)); else delete s.exact;
+      } else {
+        s.params = B.defaultParams(next); applyRecommended(s);
+        if (s.plan === "exact") s.plan = "ramp";
+      }
+      if (!NS.types[s.type].difficulties.includes(s.plan) && !["ramp", "ramp4", "mix", "exact"].includes(s.plan)) s.plan = "ramp";
+      if (s.plan === "exact" && !(s.type === "sudoku" && (+s.params.size || 9) === 9)) s.plan = "ramp";
       if (cfg.sets.length === 1) autoTitle();
       changed(true);
     });
@@ -217,7 +229,8 @@
   function syncFixed() {
     const s = set();
     $("fCount").value = s.count; $("fPerPage").value = String(s.perPage);
-    $("fPlan").innerHTML = B.PLANS.map(([v, l]) => `<option value="${v}" ${v === s.plan ? "selected" : ""}>${esc(l)}</option>`).join("");
+    const gradedOk = s.type === "sudoku" && (+(s.params && s.params.size) || 9) === 9;
+    $("fPlan").innerHTML = B.PLANS.filter(([v]) => v !== "exact" || gradedOk).map(([v, l]) => `<option value="${v}" ${v === s.plan ? "selected" : ""}>${esc(l)}</option>`).join("");
     $("fSolPer").innerHTML = SOLS.map((n) => `<option value="${n}" ${n === s.solPerPage ? "selected" : ""}>${n}</option>`).join("");
   }
   function renderStep1() { renderSets(); renderTiles(); renderFields(); syncFixed(); renderSummary(); schedulePreview(); }
