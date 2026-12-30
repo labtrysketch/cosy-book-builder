@@ -8,7 +8,7 @@
   const STEPS = [
     { id: "idea", n: 1, label: "Idea", hint: "Find your niche" },
     { id: "puzzles", n: 2, label: "Puzzles", hint: "Mix your puzzles" },
-    { id: "pages", n: 3, label: "Pages", hint: "Arrange & prepare" },
+    { id: "pages", n: 3, label: "Pages", hint: "Preview & prepare" },
     { id: "cover", n: 4, label: "Cover", hint: "Wrap your book" },
     { id: "check", n: 5, label: "Check", hint: "Review & export" }
   ];
@@ -21,14 +21,14 @@
     { id: "svgbook", label: "SVG artboard book", module: "svgpages" },
     { id: "planner", label: "Day planner", module: "planner" }
   ];
-  const PLANS = [
-    { id: "easy", label: "Easy" },
-    { id: "medium", label: "Medium" },
-    { id: "hard", label: "Hard" },
-    { id: "expert", label: "Expert" },
-    { id: "ramp", label: "Climb" },
-    { id: "ramp4", label: "Full climb" },
-    { id: "mix", label: "Mixed" }
+    const PLANS = [
+    { id: "easy", label: "All Easy", short: "Easy" },
+    { id: "medium", label: "All Medium", short: "Medium" },
+    { id: "hard", label: "All Hard", short: "Hard" },
+    { id: "expert", label: "All Expert", short: "Expert" },
+    { id: "ramp", label: "Gentle climb", short: "Climb", sub: "EASY → HARD" },
+    { id: "ramp4", label: "Full climb", short: "Full", sub: "EASY → EXPERT" },
+    { id: "mix", label: "Mixed", short: "Mixed" }
   ];
   const COUNT_TICKS = [12, 24, 36, 48, 60, 72, 96];
   const RAIL = [
@@ -41,8 +41,7 @@
     { id: "svgpages", label: "SVG artboards", module: "svgpages" },
     { id: "planner", label: "Planner", module: "planner" },
     { id: "review", label: "Review marks", module: "review" },
-    { id: "listing-creator", label: "Listing", step: 5 },
-    { id: "check", label: "Check", step: 5 }
+    { id: "listing-creator", label: "Listing", step: 5 }
   ];
 
   let cssOnce = false, live = null, origShow = null, pendingEmbed = null, pendingStep = null;
@@ -68,7 +67,7 @@
     const d = api.moduleData(ID);
     if (!d.step) d.step = 1;
     if (d.sel == null) d.sel = 0;
-    if (!d.previewView) d.previewView = "single";
+      if (!d.previewView) d.previewView = "spread";
     if (d.previewIdx == null) d.previewIdx = 0;
     if (d.guides == null) d.guides = true;
     if (!d.ideaTab) d.ideaTab = "keywords";
@@ -185,8 +184,8 @@
   }
 
   function dialSvg(kind, value, ticks) {
-    const cx = 125, cy = 88, r = 49;
-    const start = Math.PI * 0.78, end = Math.PI * 2.22;
+    const cx = 150, cy = 108, r = 46;
+    const start = Math.PI * 0.82, end = Math.PI * 2.18;
     const n = ticks.length;
     const idx = Math.max(0, ticks.findIndex((t) => String(t.id || t) === String(value.id || value)));
     const t = n <= 1 ? 0 : idx / (n - 1);
@@ -195,27 +194,37 @@
     const [sx, sy] = polar(start, r), [ex, ey] = polar(end, r);
     const [vx, vy] = polar(ang, r);
     const large = ang - start > Math.PI ? 1 : 0;
-    const labels = ticks.map((tick, i) => {
+      const labels = kind === "diff" ? "" : ticks.map((tick, i) => {
       const a = start + (end - start) * (n <= 1 ? 0 : i / (n - 1));
-      const [lx, ly] = polar(a, 68);
-      const lab = tick.label || tick;
+      const [lx, ly] = polar(a, 70);
+      const lab = tick.short || tick.label || tick;
       const on = i === idx;
-      return `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="${on ? 12 : 11}" font-weight="${on ? 800 : 700}" fill="${on ? "#000" : "#454545"}">${esc(lab)}</text>`;
+      return `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="${on ? 11 : 10}" font-weight="${on ? 800 : 700}" fill="${on ? "#000" : "#454545"}">${esc(lab)}</text>`;
     }).join("");
-    const [nx, ny] = polar(ang, 30);
+    const [n1x, n1y] = polar(ang, 40);
+    const [n2x, n2y] = polar(ang, 50);
     const center = kind === "count"
-      ? `<text x="125" y="92" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="28" font-weight="800" fill="#000">${esc(value)}</text>
-         <text x="125" y="108" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="10" font-weight="700" fill="#454545" letter-spacing="1">PUZZLES</text>`
-      : `<text x="125" y="90" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="16" font-weight="800" fill="#000">${esc(value.label || value)}</text>
-         <text x="125" y="106" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="8" font-weight="700" fill="#454545">${esc(value.sub || "")}</text>`;
-    return `<svg class="st-dialsvg" viewBox="0 0 250 139" data-kind="${kind}">
+      ? `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="26" font-weight="800" fill="#000">${esc(value)}</text>
+         <text x="${cx}" y="${cy + 20}" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="9" font-weight="700" fill="#454545" letter-spacing="1">PUZZLES</text>`
+      : `<text x="${cx}" y="${cy + 2}" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="13" font-weight="800" fill="#000">${esc(value.short || value.label || value)}</text>
+         <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="8" font-weight="700" fill="#454545">${esc(value.sub || "")}</text>`;
+    return `<svg class="st-dialsvg" viewBox="0 0 300 168" data-kind="${kind}">
       <path d="M${sx.toFixed(2)} ${sy.toFixed(2)} A${r} ${r} 0 1 1 ${ex.toFixed(2)} ${ey.toFixed(2)}" fill="none" stroke="#E5EDFB" stroke-width="8"/>
       <path d="M${sx.toFixed(2)} ${sy.toFixed(2)} A${r} ${r} 0 ${large} 1 ${vx.toFixed(2)} ${vy.toFixed(2)}" fill="none" stroke="#6495ED" stroke-width="8"/>
       ${labels}
-      <circle cx="125" cy="88" r="38" fill="#fff" stroke="#111" stroke-width="2.5"/>
-      <path d="M125 58 L${nx.toFixed(1)} ${ny.toFixed(1)}" stroke="#111" stroke-width="4"/>
+      <circle cx="${cx}" cy="${cy}" r="36" fill="#fff" stroke="#111" stroke-width="2.5"/>
+      <path d="M${n1x.toFixed(1)} ${n1y.toFixed(1)} L${n2x.toFixed(1)} ${n2y.toFixed(1)}" stroke="#111" stroke-width="3.5"/>
       ${center}
     </svg>`;
+  }
+
+  function miniIcon(section) {
+    const id = section.id || "";
+    if (id === "front") return `<svg viewBox="0 0 40 50" width="100%" height="100%"><rect width="40" height="50" fill="#fff"/><path d="M9 13h22M12 18h16" stroke="#111" stroke-width="2"/><path d="M13 36V28l7-6 7 6v8z" fill="none" stroke="#111"/></svg>`;
+    if (id.indexOf("set-") === 0) return `<svg viewBox="0 0 40 50" width="100%" height="100%"><rect width="40" height="50" fill="#fff"/><path d="M11 6h18" stroke="#111" stroke-width="2"/><rect x="6" y="12" width="28" height="28" fill="none" stroke="#111"/><path d="M13 12v28M20 12v28M27 12v28M6 19h28M6 26h28M6 33h28" stroke="#111" stroke-width=".6"/></svg>`;
+    if (id === "answers") return `<svg viewBox="0 0 40 50" width="100%" height="100%"><rect width="40" height="50" fill="#fff"/><rect x="6" y="8" width="12" height="10" fill="none" stroke="#111"/><rect x="22" y="8" width="12" height="10" fill="none" stroke="#111"/><rect x="6" y="22" width="12" height="10" fill="none" stroke="#111"/><rect x="22" y="22" width="12" height="10" fill="none" stroke="#111"/><rect x="6" y="36" width="12" height="8" fill="none" stroke="#111"/><rect x="22" y="36" width="12" height="8" fill="none" stroke="#111"/></svg>`;
+    if (id === "end") return `<svg viewBox="0 0 40 50" width="100%" height="100%"><rect width="40" height="50" fill="#fff"/><path d="M7 10h18M7 16h26M7 22h26M7 28h18M7 34h26M7 40h26" stroke="#111" stroke-width="1.4"/></svg>`;
+    return `<svg viewBox="0 0 40 50" width="100%" height="100%"><rect width="40" height="50" fill="#fff"/><path d="M8 14h24M8 20h24M8 26h24M8 32h16" stroke="#111" stroke-width="1.4"/></svg>`;
   }
 
   function nearestTick(ticks, raw, get) {
@@ -289,6 +298,7 @@
     function go(step) {
       st.step = Math.max(1, Math.min(5, step));
       embedId = null;
+      if (st.step === 2) st.previewIdx = 0;
       api.changed();
       draw();
     }
@@ -317,7 +327,7 @@
           const range = s.start === s.end ? ("Page " + s.start) : ("Pages " + s.start + "–" + s.end);
           const extra = s.puzzles ? `<span>${s.puzzles} puzzles</span>` : (s.note ? `<span>${esc(s.note)}</span>` : "");
           const active = (st.step === 2 && s.setIndex === sel) || (st.step === 3 && ((s.id === "front" && st.previewIdx < 2) || s.id === "answers")) || (st.step === 1 && s.id === "front");
-          return `<button type="button" class="st-sec${active ? " active" : ""}" data-jump="${esc(s.id)}"><span class="st-mini-page"></span><span><b>${esc(s.label)}</b><span>${range}</span>${extra}</span></button>`;
+          return `<button type="button" class="st-sec${active ? " active" : ""}" data-jump="${esc(s.id)}"><span class="st-mini-page">${miniIcon(s)}</span><span><b>${esc(s.label)}</b><span>${range}</span>${extra}</span></button>`;
         }).join("");
       }
     }
@@ -327,7 +337,7 @@
       const known = new Set(RAIL.map((r) => r.module).filter(Boolean).concat(["puzzles", "interior", "cover-designer", "cover-calculator", "cover-template", "keyword-research", "market-snapshot", "niche-scorer"]));
       const more = extras.filter((m) => !known.has(m.id));
       return RAIL.map((r) => {
-        const on = (!embedId && ((r.step && r.step === st.step && r.id !== "listing-creator") || (r.id === "listing-creator" && st.step === 5))) || embedId === r.module;
+        const on = (!embedId && r.step && r.step === st.step) || embedId === r.module;
         return `<button type="button" class="st-tool${on ? " on" : ""}" data-rail="${esc(r.id)}">${esc(r.label)}</button>`;
       }).join("") + more.map((m) => `<button type="button" class="st-tool${embedId === m.id ? " on" : ""}" data-mod="${esc(m.id)}">${esc(m.label)}</button>`).join("");
     }
@@ -344,8 +354,8 @@
       const next = STEPS[st.step] || STEPS[0];
       const nextLabel = st.step === 5 ? "Save book" : ("Next: " + (STEPS[st.step] ? STEPS[st.step].label : "") + " →");
       root.innerHTML = `
-        <button type="button" id="pz_makePdf" hidden>Make my interior PDF</button>
-        <button type="button" id="pz_shuffleSeed" hidden>New puzzles</button>
+        <button type="button" id="pz_makePdf" class="st-hook" tabindex="-1" aria-hidden="true">Make my interior PDF</button>
+        <button type="button" id="pz_shuffleSeed" class="st-hook" tabindex="-1" aria-hidden="true">New puzzles</button>
         <header class="st-top">
           <div class="st-brand"><span class="st-logo">C</span>Cosy Book Builder</div>
           <div class="st-bookname">${esc(cfg.title || project.name || "Untitled book")}</div>
@@ -434,9 +444,11 @@
         const btn = e.target.closest("[data-jump]");
         if (!btn) return;
         const id = btn.dataset.jump;
-        if (id === "front") { st.previewIdx = 0; go(3); }
-        else if (id.indexOf("set-") === 0) { sel = +id.slice(4); st.sel = sel; go(2); }
-        else if (id === "answers" || id === "end" || id.indexOf("notes") === 0) go(3);
+        const sec = map().sections.find((s) => s.id === id);
+        if (sec) st.previewIdx = Math.max(0, sec.start - 1);
+        if (id === "front") go(3);
+        else if (id.indexOf("set-") === 0) { sel = +id.slice(4); st.sel = sel; go(st.step === 3 ? 3 : 2); }
+        else go(3);
       };
     }
 
@@ -451,7 +463,7 @@
 
     function drawIdea(main) {
       const types = BOOK_TYPES.map((t) => `<button type="button" class="st-choice${w.bookType === t.id ? " on" : ""}" data-btype="${t.id}"><i class="st-rd"></i>${esc(t.label)}</button>`).join("");
-      const trims = ["6x9", "8x10", "8.5x11"].map((id) => {
+      const trims = ["6x9", "8x10", "8.5x11", "5x8"].map((id) => {
         const t = CBB.KDP.trimById(id);
         return `<button type="button" class="st-choice${project.trimId === id ? " on" : ""}" data-trim="${id}"><i class="st-rd"></i>${esc(t.w + " × " + t.h + " in")}</button>`;
       }).join("");
@@ -472,7 +484,7 @@
           <label class="st-field">Subtitle <input id="stSub" maxlength="100" value="${esc(cfg.subtitle || "")}"></label>
           <label class="st-field">Author / pen name <input id="stAuthor" maxlength="60" value="${esc(cfg.author || "")}"></label>
           <div class="st-lbl">Trim size <small>More sizes</small></div>
-          <div class="st-radios">${trims}</div>
+          <div class="st-radios two">${trims}</div>
           <label class="st-field">All KDP trim sizes <select id="stTrim">${more}</select></label>
           <div class="st-lbl">Interior</div>
           <div class="st-radios two">
@@ -530,9 +542,17 @@
       main.querySelector("#stTrim").onchange = (e) => { project.trimId = e.target.value; cfg.trimId = e.target.value; changed(true); };
       main.querySelectorAll("[data-pal]").forEach((b) => b.onclick = () => { cfg.palette = b.dataset.pal; changed(true); });
       main.querySelectorAll("[data-paper]").forEach((b) => b.onclick = () => { project.paper = b.dataset.paper; api.changed(); draw(); });
-      main.querySelector("#stTitle").oninput = (e) => { cfg.title = e.target.value; project.name = e.target.value; persist(); refreshChrome(); };
-      main.querySelector("#stSub").oninput = (e) => { cfg.subtitle = e.target.value; persist(); };
-      main.querySelector("#stAuthor").oninput = (e) => { cfg.author = e.target.value; persist(); };
+      const syncIdeaCover = () => {
+        const art = main.querySelector(".st-wrapart");
+        if (!art) return;
+        const h = art.querySelector("h3"); if (h) h.textContent = cfg.title || project.name || "Untitled book";
+        const lines = art.querySelectorAll("div");
+        if (lines[2]) lines[2].textContent = cfg.subtitle || "";
+        if (lines[3]) lines[3].textContent = cfg.author || "";
+      };
+      main.querySelector("#stTitle").oninput = (e) => { cfg.title = e.target.value; project.name = e.target.value; persist(); refreshChrome(); syncIdeaCover(); };
+      main.querySelector("#stSub").oninput = (e) => { cfg.subtitle = e.target.value; persist(); syncIdeaCover(); };
+      main.querySelector("#stAuthor").oninput = (e) => { cfg.author = e.target.value; persist(); syncIdeaCover(); };
       main.querySelectorAll("[data-rtab]").forEach((b) => b.onclick = () => { st.researchTab = b.dataset.rtab; api.changed(); draw(); });
       main.querySelector("[data-act=usecode]").onclick = () => {
         const code = main.querySelector("#stCode").value.trim();
@@ -552,11 +572,16 @@
     function typeFieldsHtml(s) {
       const t = CBBP.types[s.type];
       if (!t) return "";
-      return t.fields.map((f) => {
+      const fields = t.fields.slice().sort((a, b) => (a.type === "select" ? 0 : 1) - (b.type === "select" ? 0 : 1));
+      return fields.map((f) => {
         const val = s.params[f.key];
         if (f.type === "select") {
+          const compact = f.options.length <= 6 && f.options.every(([, l]) => String(l).length < 28);
+          if (!compact) {
+            return `<label class="st-field">${esc(f.label)}<select data-fsel="${esc(f.key)}">${f.options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+          }
           const opts = f.options.map(([v, l]) => `<button type="button" class="st-opt${String(v) === String(val) ? " on" : ""}" data-fk="${esc(f.key)}" data-fv="${esc(v)}"><i class="st-rd"></i>${esc(l)}</button>`).join("");
-          return `<div class="st-lbl">${esc(f.label)}</div><div class="st-opts">${opts}</div>`;
+          return `<div class="st-lbl">${esc(f.label)}</div><div class="st-opts two">${opts}</div>`;
         }
         if (f.type === "check") {
           return `<button type="button" class="st-choice${val ? " on" : ""}" data-fcheck="${esc(f.key)}"><i class="st-cb${val ? " on" : ""}">${val ? "✓" : ""}</i>${esc(f.label)}</button>`;
@@ -564,14 +589,19 @@
         if (f.type === "themes" || f.type === "cwthemes") {
           const list = f.type === "themes" ? CBBP.themes : CBBP.cwThemes;
           const ids = Array.isArray(val) ? val : [];
+          const showAll = !!st.themesAll;
+          const shown = showAll ? list : list.slice(0, 4);
           return `<div class="st-lbl">Themes <small>Each puzzle uses the next theme</small></div>
-            <div class="st-themes">${list.map((th) => `<button type="button" class="st-theme${ids.includes(th.id) ? " on" : ""}" data-theme="${esc(th.id)}"><i class="st-cb${ids.includes(th.id) ? " on" : ""}">${ids.includes(th.id) ? "✓" : ""}</i><span>${esc(th.name)}</span></button>`).join("")}</div>`;
+            <div class="st-themes">${shown.map((th) => `<button type="button" class="st-theme${ids.includes(th.id) ? " on" : ""}" data-theme="${esc(th.id)}"><i class="st-cb${ids.includes(th.id) ? " on" : ""}">${ids.includes(th.id) ? "✓" : ""}</i><span>${esc(th.name)}</span></button>`).join("")}</div>
+            ${list.length > 4 ? `<button type="button" class="st-link" data-act="themesall">${showAll ? "Show fewer themes" : "Show all themes"}</button>` : ""}`;
         }
         if (f.type === "wordlist" || f.type === "textarea") {
-          return `<label class="st-field">${esc(f.label)}<textarea data-ftext="${esc(f.key)}" rows="4">${esc(val || "")}</textarea></label>
+          const open = f.type !== "wordlist" || st.ownWords || String(val || "").trim();
+          return `${open ? `<label class="st-field">${esc(f.label)}<textarea data-ftext="${esc(f.key)}" rows="3">${esc(val || "")}</textarea></label>` : ""}
             ${f.type === "wordlist" ? `<div class="st-row"><button type="button" class="st-link" data-act="ownwords">+ Use my own words</button><span>or</span><button type="button" class="st-link" data-act="uploadwords">Upload a .txt or .csv</button><input type="file" id="stWordFile" accept=".txt,.csv,text/plain,text/csv" hidden></div>` : ""}`;
         }
         if (f.type === "text") {
+          if (f.key === "title" && !st.ownWords && !String(set().params.words || "").trim()) return "";
           return `<label class="st-field">${esc(f.label)}<input data-ftext="${esc(f.key)}" value="${esc(val || "")}"></label>`;
         }
         return "";
@@ -620,22 +650,24 @@
             <div class="st-dial" id="stCountDial">
               <b>How many</b>
               ${dialSvg("count", s.count, COUNT_TICKS)}
-              <div class="st-dialfoot"><button type="button" class="st-mini" data-count="-1">−</button><span>Turn or type</span><input id="stCountType" type="number" min="1" max="500" value="${s.count}"><button type="button" class="st-mini" data-count="1">+</button></div>
+              <div class="st-dialfoot"><button type="button" class="st-mini" data-count="-1">−</button><span class="st-dialhint">Turn or type <b>${s.count}</b></span><input id="stCountType" type="number" min="1" max="500" value="${s.count}" aria-label="Puzzle count"><button type="button" class="st-mini" data-count="1">+</button></div>
             </div>
             <div class="st-dial" id="stDiffDial">
               <b>Difficulty</b>
               ${dialSvg("diff", Object.assign({ sub: plan.id === "ramp" ? "EASY → HARD" : "" }, plan), PLANS)}
               <div class="st-dialfoot">${esc(plan.label)}</div>
+              <div class="st-opts plans" style="margin-top:6px">${PLANS.map((p) => `<button type="button" class="st-opt${s.plan === p.id ? " on" : ""}" data-plan="${p.id}"><i class="st-rd"></i>${esc(p.short)}</button>`).join("")}</div>
             </div>
           </div>
           <hr class="st-hr">
-          <div id="stTypeFields">${typeFieldsHtml(s)}</div>
           <div class="st-lbl">Puzzles per page</div>
           <div class="st-row">
             ${[1, 2, 4].map((n) => `<button type="button" class="st-opt${s.perPage === n ? " on" : ""}" data-per="${n}"><i class="st-rd"></i>${n}</button>`).join("")}
           </div>
-          <div class="st-row" style="margin-top:auto;justify-content:space-between">
-            <span class="st-hint">${esc(t.blurb || "")}</span>
+          <div id="stTypeFields">${typeFieldsHtml(s)}</div>
+          <div class="st-row" style="margin-top:8px;justify-content:space-between;flex-wrap:wrap">
+            <button type="button" class="st-btn" data-act="newpuzzles">New puzzles</button>
+            <button type="button" class="st-btn" data-act="makepdf">Make interior PDF</button>
             <button type="button" class="st-link" data-act="resetset">Reset settings</button>
           </div>
         </section>
@@ -664,7 +696,7 @@
     }
 
     function bindPuzzle(main) {
-      main.querySelectorAll("[data-set]").forEach((b) => b.onclick = () => { sel = +b.dataset.set; st.sel = sel; persist(); draw(); });
+      main.querySelectorAll("[data-set]").forEach((b) => b.onclick = () => { sel = +b.dataset.set; st.sel = sel; st.previewIdx = 0; persist(); draw(); });
       main.querySelector("[data-act=addset]").onclick = () => {
         const used = cfg.sets.map((s) => s.type), type = TYPE_ORDER.find((x) => !used.includes(x)) || "wordsearch";
         const s = { type, params: CBBP.book.defaultParams(type), count: 20, plan: "ramp", perPage: 1, solPerPage: 6 };
@@ -675,7 +707,7 @@
       if (rm) rm.onclick = () => { if (cfg.sets.length < 2) return; cfg.sets.splice(sel, 1); sel = Math.max(0, sel - 1); changed(true); };
       main.querySelectorAll("[data-ptype]").forEach((b) => b.onclick = () => {
         const s = set(); if (s.type === b.dataset.ptype) return;
-        s.type = b.dataset.ptype; s.params = CBBP.book.defaultParams(s.type);
+        s.type = b.dataset.ptype; s.params = CBBP.book.defaultParams(s.type); st.previewIdx = 0;
         const rec = CBBP.types[s.type].recommended(s.params); s.perPage = rec.perPage; s.solPerPage = rec.solPerPage;
         if (!CBBP.types[s.type].difficulties.includes(s.plan) && !["ramp", "ramp4", "mix"].includes(s.plan)) s.plan = "ramp";
         changed(true);
@@ -688,11 +720,24 @@
         set().count = Math.max(1, Math.min(500, n));
         changed(true);
       });
+      main.querySelectorAll("[data-plan]").forEach((b) => b.onclick = () => { set().plan = b.dataset.plan; changed(true); });
       bindDial(main.querySelector("#stDiffDial svg"), (frac) => {
         const i = Math.round(frac * (PLANS.length - 1));
         set().plan = PLANS[Math.max(0, Math.min(PLANS.length - 1, i))].id;
         changed(true);
       });
+      const themesAll = main.querySelector("[data-act=themesall]");
+      if (themesAll) themesAll.onclick = () => { st.themesAll = !st.themesAll; api.changed(); draw(); };
+      main.querySelectorAll("[data-fsel]").forEach((el) => el.onchange = () => {
+        const f = CBBP.types[set().type].fields.find((x) => x.key === el.dataset.fsel);
+        const opt = f && f.options.find(([v]) => String(v) === el.value);
+        set().params[el.dataset.fsel] = opt ? opt[0] : el.value;
+        changed(true);
+      });
+      const newP = main.querySelector("[data-act=newpuzzles]");
+      if (newP) newP.onclick = () => root.querySelector("#pz_shuffleSeed").click();
+      const makeP = main.querySelector("[data-act=makepdf]");
+      if (makeP) makeP.onclick = () => root.querySelector("#pz_makePdf").click();
       main.querySelectorAll("[data-fk]").forEach((b) => b.onclick = () => {
         const f = CBBP.types[set().type].fields.find((x) => x.key === b.dataset.fk);
         const opt = f && f.options.find(([v]) => String(v) === b.dataset.fv);
@@ -708,7 +753,7 @@
       });
       main.querySelectorAll("[data-ftext]").forEach((el) => el.oninput = () => { set().params[el.dataset.ftext] = el.value; persist(); schedulePreview(); });
       const own = main.querySelector("[data-act=ownwords]");
-      if (own) own.onclick = () => { const ta = main.querySelector("[data-ftext=words]"); if (ta) ta.focus(); };
+      if (own) own.onclick = () => { st.ownWords = true; api.changed(); draw(); setTimeout(() => { const ta = document.querySelector("[data-ftext=words]"); if (ta) ta.focus(); }, 0); };
       const up = main.querySelector("[data-act=uploadwords]");
       const file = main.querySelector("#stWordFile");
       if (up && file) {
@@ -733,8 +778,8 @@
       if (!svg) return;
       const pick = (ev) => {
         const r = svg.getBoundingClientRect();
-        const x = (ev.clientX - r.left) / r.width * 250 - 125;
-        const y = (ev.clientY - r.top) / r.height * 139 - 88;
+        const x = (ev.clientX - r.left) / r.width * 300 - 150;
+        const y = (ev.clientY - r.top) / r.height * 168 - 108;
         let a = Math.atan2(y, x);
         const start = Math.PI * 0.78, end = Math.PI * 2.22;
         if (a < 0) a += Math.PI * 2;
@@ -759,7 +804,7 @@
       main.innerHTML = `<div class="st-grid pages">
         <section class="st-card">
           <div class="st-eyebrow">Step 3 · Pages</div>
-          <h2>Arrange<br>your pages</h2>
+          <h2>Preview<br>your pages</h2>
           <p class="st-sub">Click a chapter to preview it. Puzzle sets stay in the order shown in Mix puzzles.</p>
           <div style="display:flex;flex-direction:column;gap:7px;margin-top:10px">${chapters}</div>
           <div class="st-lbl">Front matter &amp; extras</div>
@@ -824,9 +869,9 @@
       </div>`;
       main.querySelectorAll("[data-jump2]").forEach((b) => b.onclick = () => {
         const id = b.dataset.jump2;
+        const sec = map().sections.find((s) => s.id === id);
         if (id.indexOf("set-") === 0) sel = +id.slice(4);
-        if (id === "front") st.previewIdx = 0;
-        if (id === "answers") st.previewView = "single";
+        if (sec) st.previewIdx = Math.max(0, sec.start - 1);
         persist(); draw();
       });
       main.querySelector("[data-act=answers]").onclick = () => { cfg.answerKey = !cfg.answerKey; changed(true); };
@@ -880,7 +925,7 @@
                 <p>${esc(cfg.subtitle || "")}</p>
                 <p>${m.puzzles} puzzles</p>
               </div>
-              <div class="spine">${esc(cfg.title || "")}</div>
+              <div class="spine">${m.total >= 79 ? esc(cfg.title || "") : ""}</div>
               <div class="panel" style="align-items:center;text-align:center">
                 <div style="font-size:10px;letter-spacing:.12em">FRONT COVER</div>
                 <h3>${esc(cfg.title || project.name || "Untitled book")}</h3>
@@ -896,8 +941,9 @@
           <div class="st-eyebrow">3D preview</div>
           <div class="st-3d">
             <div class="st-book3d${st.coverFlat ? "" : " angled"}" id="stBook3d">
+              <div class="pages"></div>
               <div class="side"></div>
-              <div class="face"><b>${esc(cfg.title || "Untitled book")}</b><span>${esc(cfg.author || "")}</span></div>
+              <div class="face"><b>${esc(cfg.title || "Untitled book")}</b><span>${esc(cfg.subtitle || "")}</span><em>${esc(cfg.author || "")}</em></div>
             </div>
           </div>
           <div class="st-row">
@@ -961,7 +1007,7 @@
       const warns = CBBP.book.planWarnings(cfg);
       const items = [];
       const add = (ok, label, detail) => items.push({ ok, label, detail });
-      add(!!(cfg.title && String(cfg.title).trim()), "Book details complete", (cfg.title || "No title") + (cfg.author ? ", " + cfg.author : ", no author yet"));
+      add(!!(cfg.title && String(cfg.title).trim() && cfg.author && String(cfg.author).trim()), "Book details complete", (cfg.title && cfg.author) ? (cfg.title + ", " + cfg.author) : ((cfg.title || "No title") + (cfg.author ? ", " + cfg.author : ", no author yet")));
       add(m.total >= 24 && m.total <= 828, m.total + " pages, even page count", "Within KDP’s 24–828 page range");
       add(m.puzzles > 0, "Puzzle sets ready", m.puzzles + " puzzles planned from the current book code");
       add(!warns.length, "Margins and print size", warns[0] || ("Outer " + cfg.outer + " in · inside gutter grows with page count"));
@@ -1016,8 +1062,8 @@
           <div class="st-progress" id="stPdfBar" hidden><i></i></div>
           <p class="st-hint" id="stPdfNote"></p>
           <p style="margin-top:12px"><b>Cover PDF</b><br>Full wrap · ${project.paper === "cream" ? "Cream" : "White"}<br>${(Math.round(spec.W * 1000) / 1000)} × ${(Math.round(spec.H * 1000) / 1000)} in · With bleed</p>
-          <button type="button" class="st-btn primary" data-act="pdfcov">Export cover PDF</button>
-          <p class="st-hint">Cover PDF here is the KDP guide template. A designed wrap exports from Cover Designer.</p>
+          <button type="button" class="st-btn primary" data-act="pdfcov">Export cover template PDF</button>
+          <p class="st-hint">This downloads the KDP cover guide template. A designed wrap exports from Cover Designer.</p>
           <div class="st-lbl">Book code</div>
           <div class="st-row"><b style="font-size:22px">${esc(cfg.seed || "")}</b><button type="button" class="st-link" data-act="copycode">Copy</button></div>
           <p class="st-hint">Save this code to rebuild the same puzzles later from Recent.</p>
@@ -1129,9 +1175,11 @@
         const book = await CBBP.book.buildBook(pc, null, { get cancelled() { return my !== token; } });
         if (my !== token || !alive) return;
         previewBook = book;
-        if (st.step === 2 && (st.previewIdx == null || st.previewIdx === 0)) {
-          const first = book.pages.findIndex((p) => p.kind === "puzzles");
-          if (first >= 0) st.previewIdx = first;
+        if (st.step === 2) {
+          const puzzleIdxs = book.pages.map((p, i) => p.kind === "puzzles" ? i : -1).filter((i) => i >= 0);
+          const setStart = cfg.sets.slice(0, sel).reduce((a, s) => a + Math.ceil(Math.max(1, Math.min(s.count, Math.max(2, s.perPage))) / s.perPage), 0);
+          const want = puzzleIdxs[setStart] != null ? puzzleIdxs[setStart] : puzzleIdxs[0];
+          if (want != null && (st.previewIdx == null || st.previewIdx < 2 || !book.pages[st.previewIdx] || book.pages[st.previewIdx].kind !== "puzzles")) st.previewIdx = want;
         }
         await drawPreview();
       } catch (e) {
@@ -1148,7 +1196,7 @@
       if (st.previewView === "howto") idx = Math.max(0, pages.findIndex((p) => p.kind === "howto"));
       if (st.step === 2) {
         const first = pages.findIndex((p) => p.kind === "puzzles");
-        if (idx < 0 || idx >= pages.length) idx = Math.max(0, first);
+        if (idx < 2 || idx >= pages.length || (pages[idx] && pages[idx].kind !== "puzzles" && pages[idx].kind !== "solutions")) idx = Math.max(0, first);
       }
       idx = Math.max(0, Math.min(pages.length - 1, idx));
       st.previewIdx = idx;

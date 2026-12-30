@@ -340,7 +340,8 @@ body.cbb-studio #toast { z-index: 80; }
   font-weight: 600;
   width: 100%;
 }
-.st-card textarea, #stHowTo { flex: none; min-height: 160px; resize: vertical; }
+.st-card textarea { flex: none; min-height: 52px; resize: vertical; }
+#stHowTo, #stLDesc { min-height: 140px; }
 .st-row { display: flex; align-items: center; gap: 8px; }
 .st-sp { flex: 1; }
 .st-chip {
@@ -704,6 +705,98 @@ body.cbb-studio #toast { z-index: 80; }
 .st-hint { font-size: 12px; color: var(--st-muted); font-weight: 600; margin: 6px 0; }
 .st-progress { height: 8px; background: #E5EDFB; margin-top: 8px; }
 .st-progress i { display: block; height: 100%; background: var(--st-main); width: 0; }
+
+.st-hook {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.st-step, .st-step:hover, .st-tool, .st-tool:hover, .st-choice, .st-choice:hover,
+.st-type, .st-theme, .st-opt, .st-pset, .st-sec, .st-btn, .st-mini, .st-add, .st-link {
+  background-image: none;
+}
+.st-step:hover, .st-tool:hover { background: transparent; }
+.st-tool.on, .st-tool.on:hover { background: var(--st-main); }
+.st h2 { font-size: 20px; letter-spacing: -.3px; }
+.st-card { padding: 8px 10px; }
+.st-choice, .st-type, .st-theme, .st-opt { padding: 5px 6px; font-size: 12px; }
+.st-pset { padding: 5px 6px; }
+.st-grid.idea .st-card:first-child .st-choice { padding: 4px 6px; }
+.st-eyebrow { margin-bottom: 6px; }
+.st-sub { font-size: 12px; margin-top: 4px; }
+.st-lbl { margin: 8px 0 4px; }
+.st-field { margin: 5px 0; }
+.st-dial svg, .st-dialsvg { max-width: 176px; }
+.st-opts.plans { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.st-dialfoot { flex-wrap: nowrap; white-space: nowrap; }
+.st-dialhint { white-space: nowrap; }
+.st-opts.two, .st-opts { grid-template-columns: 1fr 1fr; }
+.st-wrapart, .st-wrapart .panel { border-radius: 0 !important; }
+.st-book3d { width: 150px; height: 196px; }
+.st-book3d .pages {
+  position: absolute;
+  top: 4px; right: -10px; bottom: 4px; width: 12px;
+  background: repeating-linear-gradient(#f7f7f7, #f7f7f7 2px, #d9d9d9 3px);
+  border: 1px solid #bbb;
+  transform: rotateY(90deg);
+  transform-origin: left center;
+}
+.st-book3d .face em { display: block; margin-top: auto; font-style: normal; font-size: 11px; }
+.st-book3d .face span { font-size: 11px; margin-top: 8px; }
+.st-3d { filter: drop-shadow(8px 12px 16px rgba(25,48,94,.22)); }
+
+body.cbb-studio .rl,
+body.cbb-studio .st-embedhost,
+body.cbb-studio .st-kw {
+  font-family: var(--st-font);
+  color: #111827;
+}
+body.cbb-studio .rl h3,
+body.cbb-studio .st-embedhost h2,
+body.cbb-studio .st-embedhost h3 { color: #111827; }
+body.cbb-studio .rl-banner,
+body.cbb-studio .rl-banner.blue {
+  background: #EAF1FC;
+  border: 1px solid #96B6F3;
+  color: #111827;
+  border-radius: 0;
+}
+body.cbb-studio .rl-bar input[type=text],
+body.cbb-studio .rl-bar input[type=search],
+body.cbb-studio .rl-bar input[type=number],
+body.cbb-studio .rl-bar select,
+body.cbb-studio .rl input[type=text],
+body.cbb-studio .rl input[type=number],
+body.cbb-studio .rl select,
+body.cbb-studio .rl textarea,
+body.cbb-studio .st-embedhost input,
+body.cbb-studio .st-embedhost select,
+body.cbb-studio .st-embedhost textarea {
+  border: 1px solid #D5DFEF;
+  border-radius: 0;
+  font-family: var(--st-font);
+}
+body.cbb-studio .rl-chip,
+body.cbb-studio .st-embedhost button,
+body.cbb-studio .rl button,
+body.cbb-studio .card,
+body.cbb-studio .btn {
+  border-radius: 0;
+}
+body.cbb-studio .rl button.primary,
+body.cbb-studio .st-embedhost .primary,
+body.cbb-studio .rl .primary {
+  background: #6495ED;
+  border-color: #446fb9;
+  color: #111827;
+}
+body.cbb-studio .rl-chip.on { background: #6495ED; border-color: #6495ED; color: #111827; }
+body.cbb-studio .rl-scroll { border-radius: 0; border-color: #D5DFEF; }
+body.cbb-studio .card { border: 1px solid #DCE6F5; box-shadow: none; }
 
 @media (max-width: 1280px) {
   .st-grid.idea, .st-grid.puzzles, .st-grid.pages, .st-grid.cover, .st-grid.check {
