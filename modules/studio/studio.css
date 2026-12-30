@@ -343,7 +343,8 @@ body.cbb-studio #toast { z-index: 80; }
   width: 100%;
 }
 .st-card textarea { flex: none; min-height: 52px; resize: vertical; }
-#stHowTo, #stLDesc { min-height: 140px; }
+#stHowTo { min-height: 88px; }
+#stLDesc { min-height: 140px; }
 .st-row { display: flex; align-items: center; gap: 8px; }
 .st-sp { flex: 1; }
 .st-chip {
@@ -354,7 +355,21 @@ body.cbb-studio #toast { z-index: 80; }
   padding: 4px 8px;
   background: var(--st-soft);
   color: var(--st-ink);
+  white-space: nowrap;
 }
+.st-kwboxes { display: flex; flex-direction: column; gap: 4px; }
+.st-kwboxes .st-choice { min-width: 0; }
+.st-kwboxes input {
+  border: 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+}
+.st-grid.puzzles .st-card.canvas > .st-row { flex-wrap: wrap; row-gap: 6px; }
+.st-grid.puzzles .st-card.canvas h2 { white-space: nowrap; }
 .st-link {
   background: none;
   border: 0;
@@ -774,6 +789,17 @@ body.cbb-studio #toast { z-index: 80; }
 .st-book3d .side {
   width: 18px;
   background: linear-gradient(#1a3d6c, #122844);
+  writing-mode: vertical-rl;
+  transform: rotateY(-90deg);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 8px 0;
 }
 .st-book3d .face {
   box-shadow: inset 8px 0 0 rgba(0,0,0,.18);
@@ -817,9 +843,13 @@ body.cbb-studio .rl-chip,
 body.cbb-studio .st-embedhost button,
 body.cbb-studio .rl button,
 body.cbb-studio .card,
-body.cbb-studio .btn {
-  border-radius: 0;
+body.cbb-studio .btn,
+body.cbb-studio .rl-scroll,
+body.cbb-studio .rl-badge,
+body.cbb-studio .rl-meter {
+  border-radius: 0 !important;
 }
+body.cbb-studio .rl-chip { border-width: 1px; }
 body.cbb-studio .rl button.primary,
 body.cbb-studio .st-embedhost .primary,
 body.cbb-studio .rl .primary {
@@ -872,6 +902,13 @@ body.cbb-studio .st-grid.puzzles .st-dialsvg { max-width: 148px; }
 body.cbb-studio .st-grid.puzzles .st-lbl { margin: 6px 0 3px; }
 body.cbb-studio .st-grid.puzzles .st-field { margin: 3px 0; }
 body.cbb-studio .st-grid.puzzles .st-theme { padding: 4px 6px; }
+body.cbb-studio .st-grid.pages .st-card:last-child { overflow: hidden; }
+body.cbb-studio .st-grid.pages .st-card:last-child .st-field { margin: 3px 0; }
+body.cbb-studio .st-grid.pages .st-card:last-child .st-lbl { margin: 6px 0 3px; }
+body.cbb-studio .st-grid.pages .st-card:last-child .st-choice { padding: 4px 6px; }
+body.cbb-studio .st-grid.pages #stHowTo { min-height: 78px; max-height: 110px; }
+body.cbb-studio .st-grid.puzzles .st-card.canvas > .st-row { align-items: center; }
+body.cbb-studio .st-grid.puzzles .st-card.canvas .st-chip { margin-left: 4px; }
 
 @media (max-width: 1280px) {
   .st-grid.idea, .st-grid.puzzles, .st-grid.pages, .st-grid.cover, .st-grid.check {

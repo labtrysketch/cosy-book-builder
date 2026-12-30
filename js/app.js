@@ -51,7 +51,12 @@
   }
 
   function updateChrome() {
-    const pages = CBB.Builder.pageCount(project.sections);
+    let pages = CBB.Builder.pageCount(project.sections);
+    const puzzleData = project.data && project.data.puzzles;
+    if (!pages && puzzleData && puzzleData.pageCount) pages = puzzleData.pageCount;
+    if (!pages && puzzleData && puzzleData.cfg && window.CBBP && CBBP.book && CBBP.book.estimatePages) {
+      pages = CBBP.book.estimatePages(puzzleData.cfg);
+    }
     const trim = CBB.KDP.trimById(project.trimId);
     const parts = [project.name || "Untitled book", trim.label, pages + " page" + (pages === 1 ? "" : "s")];
     if (project.bleed) parts.push("with bleed");

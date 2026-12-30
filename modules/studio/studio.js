@@ -62,6 +62,17 @@
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
+  function descPlain(html) {
+    const box = document.createElement("div");
+    box.innerHTML = String(html || "");
+    return box.innerText.replace(/\n{3,}/g, "\n\n").trim();
+  }
+  function studioOptLabel(label) {
+    const s = String(label || "");
+    if (s.length <= 28) return s;
+    const cut = s.split(" (")[0].trim();
+    return cut || s;
+  }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function toast(msg) { if (CBB.toast) CBB.toast(msg); }
   function project() { return CBB.getProject ? CBB.getProject() : null; }
@@ -71,6 +82,7 @@
     if (!d.step) d.step = 1;
     if (d.sel == null) d.sel = 0;
       if (!d.previewView) d.previewView = "spread";
+    if (!d.puzzleView) d.puzzleView = "single";
     if (d.previewIdx == null) d.previewIdx = 0;
     if (d.guides == null) d.guides = true;
     if (!d.ideaTab) d.ideaTab = "keywords";
@@ -438,6 +450,7 @@
       };
       root.querySelector("[data-act=recent]").onclick = () => { if (CBB.Recent && CBB.Recent.show) CBB.Recent.show(); };
       root.querySelector("[data-act=classic]").onclick = () => {
+        persist();
         setClassic(true);
         document.body.classList.remove("cbb-studio");
         if (origShow) origShow("book-wizard");
@@ -590,7 +603,7 @@
         if (f.type === "select") {
           const compact = f.options.length <= 6 && f.options.every(([, l]) => String(l).length < 28);
           if (!compact) {
-            return `<label class="st-field">${esc(f.label)}<select data-fsel="${esc(f.key)}">${f.options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+            return `<label class="st-field">${esc(f.label)}<select data-fsel="${esc(f.key)}">${f.options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? " selected" : ""} title="${esc(l)}">${esc(studioOptLabel(l))}</option>`).join("")}</select></label>`;
           }
           const opts = f.options.map(([v, l]) => `<button type="button" class="st-opt${String(v) === String(val) ? " on" : ""}" data-fk="${esc(f.key)}" data-fv="${esc(v)}"><i class="st-rd"></i>${esc(l)}</button>`).join("");
           return `<div class="st-lbl">${esc(f.label)}</div><div class="st-opts two">${opts}</div>`;
@@ -689,13 +702,13 @@
             <h2 style="font-size:20px">Live preview</h2>
             <span class="st-sp"></span>
             <div class="st-tabs">
-              <button type="button" data-pv="single" class="${st.previewView === "single" ? "on" : ""}">Single</button>
-              <button type="button" data-pv="spread" class="${st.previewView === "spread" ? "on" : ""}">Spread</button>
-              <button type="button" data-pv="scroll" class="${st.previewView === "scroll" ? "on" : ""}">Scroll</button>
+              <button type="button" data-pv="single" class="${(st.puzzleView || "single") === "single" ? "on" : ""}">Single</button>
+              <button type="button" data-pv="spread" class="${st.puzzleView === "spread" ? "on" : ""}">Spread</button>
+              <button type="button" data-pv="scroll" class="${st.puzzleView === "scroll" ? "on" : ""}">Scroll</button>
             </div>
+            <span class="st-chip">${cfg.palette === "bw" ? "B&amp;W print" : "Cosy colour"}</span>
           </div>
           <div class="st-paperwrap">
-            <div class="st-sticker">${cfg.palette === "bw" ? "B&amp;W print" : "Cosy colour"}</div>
             <div id="stPreviewStage"></div>
           </div>
           <div class="st-previewfoot">
@@ -814,7 +827,8 @@
       const m = map();
       const s = set();
       if (window.CBBP.howToText) CBBP.howToText.ensureDefault(cfg);
-      const chapters = m.sections.map((sec) => `<button type="button" class="st-pset${(sec.setIndex === sel) ? " on" : ""}" data-jump2="${esc(sec.id)}"><span><b>${esc(sec.label)}</b><small>${sec.puzzles ? sec.puzzles + " puzzles" : (sec.note || "")}</small></span><span class="pg">${sec.start === sec.end ? sec.start : sec.start + "–" + sec.end}</span></button>`).join("");
+      const previewPage = (st.previewIdx | 0) + 1;
+      const chapters = m.sections.map((sec) => `<button type="button" class="st-pset${previewPage >= sec.start && previewPage <= sec.end ? " on" : ""}" data-jump2="${esc(sec.id)}"><span><b>${esc(sec.label)}</b><small>${sec.puzzles ? sec.puzzles + " puzzles" : (sec.note || "")}</small></span><span class="pg">${sec.start === sec.end ? sec.start : sec.start + "–" + sec.end}</span></button>`).join("");
       main.innerHTML = `<div class="st-grid pages">
         <section class="st-card">
           <div class="st-eyebrow">Step 3 · Pages</div>
@@ -845,7 +859,7 @@
           </div>
           <div class="st-paperwrap"><div id="stPreviewStage"></div></div>
           <div class="st-previewfoot">
-            <label class="st-choice${st.guides ? " on" : ""}" data-act="guides"><i class="st-cb${st.guides ? " on" : ""}">${st.guides ? "✓" : ""}</i>Margin guides</label>
+            <span></span>
             <div class="st-row"><button type="button" class="st-btn" data-act="pprev">‹</button><b id="stPageLab">Pages</b><button type="button" class="st-btn" data-act="pnext">›</button></div>
           </div>
           <p class="st-busy" id="stBusy">Making a sample…</p>
@@ -860,7 +874,7 @@
               <option value="sudoku-card">Sudoku</option>
             </select>
           </label>
-          <textarea id="stHowTo" rows="12">${esc(cfg.howToText || "")}</textarea>
+          <textarea id="stHowTo" rows="6">${esc(cfg.howToText || "")}</textarea>
           <div class="st-row" style="margin-top:8px">
             <button type="button" class="st-link" data-act="howreset">Reset to default</button>
             <button type="button" class="st-btn" data-act="howprev">Preview this page</button>
@@ -956,7 +970,7 @@
           <div class="st-3d">
             <div class="st-book3d${st.coverFlat ? "" : " angled"}" id="stBook3d">
               <div class="pages"></div>
-              <div class="side"></div>
+              <div class="side">${spec.spineTextAllowed ? esc(cfg.title || "") : ""}</div>
               <div class="backface"></div>
               <div class="face"><b>${esc(cfg.title || "Untitled book")}</b><span>${esc(cfg.subtitle || "")}</span><em>${esc(cfg.author || "")}</em></div>
             </div>
@@ -1057,9 +1071,9 @@
             <label class="st-field" style="flex:1">Title <input id="stLTitle" value="${esc(f.title || cfg.title || "")}"></label>
             <label class="st-field" style="flex:1">Author <input id="stLAuthor" value="${esc(cfg.author || "")}"></label>
           </div>
-          <label class="st-field">Description <textarea id="stLDesc" rows="6">${esc(f.description || "")}</textarea></label>
+          <label class="st-field">Description <textarea id="stLDesc" rows="6">${esc(descPlain(f.description || ""))}</textarea></label>
           <div class="st-lbl">Search keywords <small>${boxes.filter(Boolean).length} of 7</small></div>
-          <div class="st-radios two">${(boxes.length ? boxes : ["", "", "", "", "", "", ""]).map((b, i) => `<label class="st-choice${b ? " on" : ""}"><i class="st-cb${b ? " on" : ""}">${b ? "✓" : ""}</i><input data-box="${i}" value="${esc(b)}" style="border:0;padding:0;width:100%"></label>`).join("")}</div>
+          <div class="st-kwboxes">${(boxes.length ? boxes : ["", "", "", "", "", "", ""]).map((b, i) => `<label class="st-choice${b ? " on" : ""}"><i class="st-cb${b ? " on" : ""}">${b ? "✓" : ""}</i><input data-box="${i}" value="${esc(b)}" title="${esc(b)}"></label>`).join("")}</div>
           <label class="st-field">Category <input id="stLCat" value="${esc((cats[0] && cats[0].path) || "")}"></label>
           <div class="st-row">
             <span>Spelling</span>
@@ -1093,7 +1107,8 @@
         if (!stL2.listing.f) generateListing();
         const ff = listingState().listing.f; if (!ff) return;
         ff.title = main.querySelector("#stLTitle").value;
-        ff.description = main.querySelector("#stLDesc").value;
+        const typed = main.querySelector("#stLDesc").value;
+        ff.description = typed === descPlain(ff.description || "") ? (ff.description || "") : typed;
         ff.boxes = Array.from(main.querySelectorAll("[data-box]")).map((i) => i.value);
         if (ff.cats && ff.cats.categories && ff.cats.categories[0]) ff.cats.categories[0].path = main.querySelector("#stLCat").value;
         cfg.author = main.querySelector("#stLAuthor").value;
@@ -1161,7 +1176,12 @@
     }
 
     function bindPreviewNav(main) {
-      main.querySelectorAll("[data-pv]").forEach((b) => b.onclick = () => { st.previewView = b.dataset.pv; api.changed(); draw(); });
+      main.querySelectorAll("[data-pv]").forEach((b) => b.onclick = () => {
+        if (st.step === 2) st.puzzleView = b.dataset.pv;
+        else st.previewView = b.dataset.pv;
+        api.changed();
+        draw();
+      });
       const prev = main.querySelector("[data-act=pprev]");
       const next = main.querySelector("[data-act=pnext]");
       const sample = main.querySelector("[data-act=sample]");
@@ -1210,7 +1230,8 @@
       if (!stage || !previewBook) return;
       const pages = previewBook.pages;
       let idx = st.previewIdx | 0;
-      if (st.previewView === "howto") idx = Math.max(0, pages.findIndex((p) => p.kind === "howto"));
+      const view = st.step === 2 ? (st.puzzleView || "single") : st.previewView;
+      if (view === "howto") idx = Math.max(0, pages.findIndex((p) => p.kind === "howto"));
       if (st.step === 2) {
         const first = pages.findIndex((p) => p.kind === "puzzles");
         if (idx < 2 || idx >= pages.length || (pages[idx] && pages[idx].kind !== "puzzles" && pages[idx].kind !== "solutions")) idx = Math.max(0, first);
@@ -1221,7 +1242,7 @@
       const lab = root.querySelector("#stPageLab");
       if (lab) lab.textContent = "Page " + (idx + 1) + " of " + total;
       stage.innerHTML = "";
-      if (st.previewView === "scroll") {
+      if (view === "scroll") {
         const wrap = document.createElement("div");
         wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-height:100%;overflow:auto";
         const show = pages.slice(0, Math.min(pages.length, 12));
@@ -1233,7 +1254,7 @@
         stage.appendChild(wrap);
         return;
       }
-      if (st.previewView === "spread") {
+      if (view === "spread") {
         const wrap = document.createElement("div"); wrap.className = "st-spread";
         const left = idx % 2 === 1 ? idx - 1 : idx;
         for (const i of [left, left + 1]) {
