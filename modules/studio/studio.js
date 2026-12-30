@@ -31,6 +31,9 @@
     { id: "mix", label: "Mixed", short: "Mixed" }
   ];
   const COUNT_TICKS = [12, 24, 36, 48, 60, 72, 96];
+  function planChoices() {
+    return PLANS.slice();
+  }
   const RAIL = [
     { id: "idea", label: "Idea & research", step: 1 },
     { id: "puzzles", label: "Puzzles", step: 2 },
@@ -172,22 +175,29 @@
 
   function coverSpec(project, pages) {
     const trim = CBB.KDP.trimById(project.trimId);
-    if (CBB.CoverKDP) {
-      return CBB.CoverKDP.compute({
-        binding: "paperback",
-        paper: project.paper === "cream" ? "bw-cream" : "bw-white",
-        trimW: trim.w, trimH: trim.h, pages: Math.max(1, pages)
-      });
-    }
     const size = CBB.KDP.coverSize(trim, pages, project.paper);
-    return { W: size.w, H: size.h, spine: size.spine, trimW: trim.w, trimH: trim.h, bleed: 0.125, pages, barcode: { w: 2, h: 1.2 } };
+    const minSpine = (CBB.CoverKDP && CBB.CoverKDP.MIN_SPINE_TEXT_PAGES) || 79;
+    return { W: size.w, H: size.h, spine: size.spine, trimW: trim.w, trimH: trim.h, bleed: 0.125, pages, barcode: { w: 2, h: 1.2 }, spineTextAllowed: pages >= minSpine };
   }
 
   function dialSvg(kind, value, ticks) {
     const cx = 150, cy = 108, r = 46;
     const start = Math.PI * 0.82, end = Math.PI * 2.18;
     const n = ticks.length;
-    const idx = Math.max(0, ticks.findIndex((t) => String(t.id || t) === String(value.id || value)));
+    let idx = ticks.findIndex((t) => String(t.id || t) === String(value.id || value));
+    if (idx < 0 && kind === "count") {
+      const num = +value;
+      const nums = ticks.map((t) => +t);
+      if (num <= nums[0]) idx = 0;
+      else if (num >= nums[nums.length - 1]) idx = nums.length - 1;
+      else {
+        idx = 0;
+        for (let i = 0; i < nums.length - 1; i++) {
+          if (num >= nums[i] && num <= nums[i + 1]) idx = i + (num - nums[i]) / (nums[i + 1] - nums[i]);
+        }
+      }
+    }
+    if (idx < 0) idx = 0;
     const t = n <= 1 ? 0 : idx / (n - 1);
     const ang = start + (end - start) * t;
     const polar = (a, rad) => [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad];
@@ -326,7 +336,8 @@
         secs.innerHTML = m.sections.map((s) => {
           const range = s.start === s.end ? ("Page " + s.start) : ("Pages " + s.start + "–" + s.end);
           const extra = s.puzzles ? `<span>${s.puzzles} puzzles</span>` : (s.note ? `<span>${esc(s.note)}</span>` : "");
-          const active = (st.step === 2 && s.setIndex === sel) || (st.step === 3 && ((s.id === "front" && st.previewIdx < 2) || s.id === "answers")) || (st.step === 1 && s.id === "front");
+          const page = (st.previewIdx | 0) + 1;
+          const active = (st.step === 2 && s.setIndex === sel) || (st.step === 3 && page >= s.start && page <= s.end) || (st.step === 1 && s.id === "front");
           return `<button type="button" class="st-sec${active ? " active" : ""}" data-jump="${esc(s.id)}"><span class="st-mini-page">${miniIcon(s)}</span><span><b>${esc(s.label)}</b><span>${range}</span>${extra}</span></button>`;
         }).join("");
       }
@@ -474,7 +485,7 @@
         <section class="st-card">
           <div class="st-eyebrow">Step 1 · Idea</div>
           <h2>What shall<br>we make?</h2>
-          <div class="st-row" style="margin-top:10px">
+          <div class="st-row st-ideastart" style="margin-top:8px">
             <button type="button" class="st-btn primary" data-act="newbook">Start a new book</button>
             <button type="button" class="st-btn" data-act="recent">Use a recent book</button>
           </div>
@@ -572,7 +583,8 @@
     function typeFieldsHtml(s) {
       const t = CBBP.types[s.type];
       if (!t) return "";
-      const fields = t.fields.slice().sort((a, b) => (a.type === "select" ? 0 : 1) - (b.type === "select" ? 0 : 1));
+      const rank = (f) => (f.type === "themes" || f.type === "cwthemes" ? 0 : f.type === "wordlist" || f.type === "textarea" ? 1 : f.type === "select" ? 2 : 3);
+      const fields = t.fields.slice().sort((a, b) => rank(a) - rank(b));
       return fields.map((f) => {
         const val = s.params[f.key];
         if (f.type === "select") {
@@ -613,7 +625,8 @@
       const t = CBBP.types[s.type];
       const m = map();
       const counts = diffCounts(cfg);
-      const plan = PLANS.find((p) => p.id === s.plan) || PLANS[4];
+      const plans = planChoices(s);
+      const plan = plans.find((p) => p.id === s.plan) || plans[4] || PLANS[4];
       const setsHtml = cfg.sets.map((ss, i) => {
         const tt = CBBP.types[ss.type];
         const sec = m.sections.find((x) => x.setIndex === i);
@@ -643,7 +656,7 @@
             </div>
           </div>
         </section>
-        <section class="st-card">
+        <section class="st-card st-settings">
           <div class="st-row"><h2>${esc(t.label)}</h2><span class="st-sp"></span><span class="st-chip">Set ${sel + 1} of ${cfg.sets.length}</span></div>
           <p class="st-sub">Turn the dials. Tick the themes.</p>
           <div class="st-dials">
@@ -654,9 +667,9 @@
             </div>
             <div class="st-dial" id="stDiffDial">
               <b>Difficulty</b>
-              ${dialSvg("diff", Object.assign({ sub: plan.id === "ramp" ? "EASY → HARD" : "" }, plan), PLANS)}
+              ${dialSvg("diff", Object.assign({ sub: plan.id === "ramp" ? "EASY → HARD" : "" }, plan), plans)}
               <div class="st-dialfoot">${esc(plan.label)}</div>
-              <div class="st-opts plans" style="margin-top:6px">${PLANS.map((p) => `<button type="button" class="st-opt${s.plan === p.id ? " on" : ""}" data-plan="${p.id}"><i class="st-rd"></i>${esc(p.short)}</button>`).join("")}</div>
+              <div class="st-opts plans" style="margin-top:6px">${plans.map((p) => `<button type="button" class="st-opt${s.plan === p.id ? " on" : ""}" data-plan="${p.id}"><i class="st-rd"></i>${esc(p.label)}</button>`).join("")}</div>
             </div>
           </div>
           <hr class="st-hr">
@@ -664,8 +677,8 @@
           <div class="st-row">
             ${[1, 2, 4].map((n) => `<button type="button" class="st-opt${s.perPage === n ? " on" : ""}" data-per="${n}"><i class="st-rd"></i>${n}</button>`).join("")}
           </div>
-          <div id="stTypeFields">${typeFieldsHtml(s)}</div>
-          <div class="st-row" style="margin-top:8px;justify-content:space-between;flex-wrap:wrap">
+          <div class="st-setbody" id="stTypeFields">${typeFieldsHtml(s)}</div>
+          <div class="st-setactions">
             <button type="button" class="st-btn" data-act="newpuzzles">New puzzles</button>
             <button type="button" class="st-btn" data-act="makepdf">Make interior PDF</button>
             <button type="button" class="st-link" data-act="resetset">Reset settings</button>
@@ -722,8 +735,9 @@
       });
       main.querySelectorAll("[data-plan]").forEach((b) => b.onclick = () => { set().plan = b.dataset.plan; changed(true); });
       bindDial(main.querySelector("#stDiffDial svg"), (frac) => {
-        const i = Math.round(frac * (PLANS.length - 1));
-        set().plan = PLANS[Math.max(0, Math.min(PLANS.length - 1, i))].id;
+        const plans = planChoices(set());
+        const i = Math.round(frac * (plans.length - 1));
+        set().plan = plans[Math.max(0, Math.min(plans.length - 1, i))].id;
         changed(true);
       });
       const themesAll = main.querySelector("[data-act=themesall]");
@@ -908,7 +922,7 @@
           <button type="button" class="st-btn primary" data-act="designer" style="margin-top:12px">Open Cover Designer</button>
           <button type="button" class="st-btn" data-act="calculator" style="margin-top:8px">Open Cover Calculator</button>
           <div class="st-lbl">Cover details</div>
-          <p class="st-hint">Title, author and puzzle counts print from the values on Idea and Puzzles. Spine text is allowed from 79 pages.</p>
+          <p class="st-hint">Title, author and puzzle counts print from the values on Idea and Puzzles. Spine text is allowed from ${(CBB.CoverKDP && CBB.CoverKDP.MIN_SPINE_TEXT_PAGES) || 79} pages.</p>
           <div class="st-lbl">Barcode</div>
           <p class="st-hint">Leave the 2 × 1.2 in barcode area clear and KDP adds one. To use your own ISBN barcode, add it in Cover Designer.</p>
           <button type="button" class="st-btn" data-act="designer">Use my own ISBN barcode</button>
@@ -925,7 +939,7 @@
                 <p>${esc(cfg.subtitle || "")}</p>
                 <p>${m.puzzles} puzzles</p>
               </div>
-              <div class="spine">${m.total >= 79 ? esc(cfg.title || "") : ""}</div>
+              <div class="spine">${spec.spineTextAllowed ? esc(cfg.title || "") : ""}</div>
               <div class="panel" style="align-items:center;text-align:center">
                 <div style="font-size:10px;letter-spacing:.12em">FRONT COVER</div>
                 <h3>${esc(cfg.title || project.name || "Untitled book")}</h3>
@@ -943,6 +957,7 @@
             <div class="st-book3d${st.coverFlat ? "" : " angled"}" id="stBook3d">
               <div class="pages"></div>
               <div class="side"></div>
+              <div class="backface"></div>
               <div class="face"><b>${esc(cfg.title || "Untitled book")}</b><span>${esc(cfg.subtitle || "")}</span><em>${esc(cfg.author || "")}</em></div>
             </div>
           </div>
@@ -1084,7 +1099,9 @@
         cfg.author = main.querySelector("#stLAuthor").value;
         persist();
       };
-      ["#stLTitle", "#stLDesc", "#stLAuthor", "#stLCat"].forEach((sel) => { const el = main.querySelector(sel); if (el) el.onchange = saveListing; });
+      ["#stLTitle", "#stLDesc", "#stLCat"].forEach((sel) => { const el = main.querySelector(sel); if (el) el.onchange = saveListing; });
+      const authorField = main.querySelector("#stLAuthor");
+      if (authorField) authorField.onchange = () => { saveListing(); draw(); };
       main.querySelectorAll("[data-box]").forEach((el) => el.onchange = saveListing);
       main.querySelectorAll("[data-spell]").forEach((b) => b.onclick = () => {
         const stL2 = listingState(); if (!stL2.listing.inputs) generateListing();
