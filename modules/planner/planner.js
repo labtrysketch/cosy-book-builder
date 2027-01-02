@@ -6,9 +6,10 @@
   const dir = here.replace(/planner\.js(\?.*)?$/, "");
   const CBB = (window.CBB = window.CBB || {});
   const css = document.createElement("link"); css.rel = "stylesheet"; css.href = dir + "css/planner.css"; document.head.appendChild(css);
+  const css2 = document.createElement("link"); css2.rel = "stylesheet"; css2.href = dir + "css/preview.css"; document.head.appendChild(css2);
   const files = [];
   if (!(window.jspdf && window.jspdf.jsPDF)) files.push(new URL("../../vendor/jspdf.umd.min.js", dir).href);
-  ["svgpath", "dates", "painters", "themes", "layout", "build", "ui"].forEach(n => files.push(dir + "js/" + n + ".js"));
+  ["svgpath", "dates", "painters", "themes", "layout", "build", "preview", "ui"].forEach(n => files.push(dir + "js/" + n + ".js"));
   files.push(dir + "themes/index.js");
   let i = 0, packsQueued = false;
   function next() {
