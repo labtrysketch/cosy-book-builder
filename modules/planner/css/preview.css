@@ -1,0 +1,44 @@
+.planner-view .pl-live { margin-top: 14px; }
+.planner-view .pl-live h3 { margin: 0 0 4px; }
+.planner-view .pl-live-stats { margin: 0 0 8px; font-weight: 700; }
+.planner-view .pl-live-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 8px;
+}
+.planner-view .pl-live-thumb {
+  flex: 0 0 auto;
+  width: 140px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px;
+  text-align: center;
+}
+.planner-view .pl-live-thumb canvas { display: block; width: 132px; height: auto; background: #fff; }
+.planner-view .pl-live-thumb span { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; }
+.planner-view .pl-live-zoom {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.55);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.planner-view .pl-live-zoom[hidden] { display: none; }
+.planner-view .pl-live-zoom-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 96vh;
+  overflow: auto;
+}
+.planner-view .pl-live-zoom-card canvas { width: 100%; height: auto; display: block; margin-top: 8px; }
+.planner-view .pl-live-zoom-card .btn { min-height: 40px; }

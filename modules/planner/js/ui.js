@@ -3,7 +3,7 @@
   const CBB = (window.CBB = window.CBB || {});
   const P = (CBB.Planner = CBB.Planner || {});
   const DB = "cbb-planner", STORE = "colouring";
-  let root = null, state = null, api = null, pl = null, images = [], pageIx = 0;
+  let root = null, state = null, api = null, pl = null, images = [], pageIx = 0, live = null;
 
   /* ---- IndexedDB for monthly pictures (key: themeId:month) ---- */
   function db() { return new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
@@ -54,6 +54,7 @@
     const jump = $("#pl-jump"); jump.innerHTML = "";
     pl.pages.forEach((pg, i) => { if (["title", "goals", "pixels", "contacts", "monthHello"].includes(pg.type) && !(pg.type === "contacts" && pg.half)) jump.appendChild(el("option", { value: i }, `p${i + 1} · ${pg.type === "monthHello" ? P.Dates.MONTHS[pg.month] : pg.type}`)); });
     draw();
+    if (live) live.refresh({ plan: pl, theme: P.Themes.get(state.themeId), images });
   }
   function draw() {
     const cv = $("#pl-canvas"), s = cv.width / P.Layout.PAGE.w, cx = cv.getContext("2d");
@@ -68,9 +69,9 @@
       const has = images[m];
       cell.appendChild(el("div", { class: "pl-pic-name" }, P.Dates.MONTHS[m].slice(0, 3) + (has ? (has.own ? " ✓" : " (pack)") : "")));
       const inp = el("input", { type: "file", accept: "image/png,image/jpeg", "aria-label": `Colouring picture for ${P.Dates.MONTHS[m]}` });
-      inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const d = await shrink(f); if (!d) return api.toast("Could not read that image"); await putPic(`${state.themeId}:${m}`, d); await loadPictures(); picsGrid(); jumpTo(m); };
+      inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const d = await shrink(f); if (!d) return api.toast("Could not read that image"); await putPic(`${state.themeId}:${m}`, d); await loadPictures(); picsGrid(); jumpTo(m); if (live) live.refresh({ plan: pl, theme: P.Themes.get(state.themeId), images }); };
       cell.appendChild(inp);
-      if (has && has.own) { const b = el("button", { class: "btn ghost", type: "button" }, "Clear"); b.onclick = async () => { await delPic(`${state.themeId}:${m}`); await loadPictures(); picsGrid(); draw(); }; cell.appendChild(b); }
+      if (has && has.own) { const b = el("button", { class: "btn ghost", type: "button" }, "Clear"); b.onclick = async () => { await delPic(`${state.themeId}:${m}`); await loadPictures(); picsGrid(); draw(); if (live) live.refresh({ plan: pl, theme: P.Themes.get(state.themeId), images }); }; cell.appendChild(b); }
       g.appendChild(cell);
     }
   }
@@ -190,6 +191,7 @@
           <label class="field">Week starts<select id="pl-ws"><option value="1">Monday</option><option value="0">Sunday</option></select></label>
         </div>
         <p id="pl-stats" class="mute"></p>
+        <div id="pl-live"></div>
         <div class="btn-row"><button id="pl-save" class="btn" type="button">Save</button><button id="pl-int" class="btn primary" type="button">Download interior PDF</button><button id="pl-cov" class="btn" type="button">Download cover PDF</button></div>
         <p id="pl-progress" class="mute" aria-live="polite"></p>
         <div id="pl-ready" hidden></div>
@@ -226,10 +228,12 @@
     $("#pl-h1").onclick = () => exportInterior("h1"); $("#pl-h2").onclick = () => exportInterior("h2");
     $("#pl-parts").hidden = state.edition !== "daily";
     persistPlanner();
+    if (P.Preview) live = P.Preview.mount($("#pl-live"));
     replan();
     try { await loadPictures(); } catch (e) { images = []; }
     picsGrid(); draw();
+    if (live) live.refresh({ plan: pl, theme: P.Themes.get(state.themeId), images });
   }
-  function unmount() { root = null; }
+  function unmount() { if (live && live.destroy) live.destroy(); live = null; root = null; }
   P.UI = { mount, unmount };
 })();
