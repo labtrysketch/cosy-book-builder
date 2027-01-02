@@ -1,0 +1,62 @@
+/* Calm home and touch-sized menu targets. */
+body.cbb-calm-nav #sideNav { display: none; }
+body.cbb-calm-nav #sidebar { width: 196px; }
+.cbb-home {
+  max-width: 860px;
+  margin: 12px auto 32px;
+  padding: 8px 8px 24px;
+}
+.cbb-home-kicker {
+  margin: 0;
+  color: #1557C0;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.cbb-home h2 { font-size: 34px; margin: 6px 0; color: #1A1850; }
+.cbb-home-lead { color: #3F4858; margin: 0 0 16px; }
+.cbb-home-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.cbb-home-primary, .cbb-home-secondary, .cbb-home-card {
+  min-height: 48px;
+  border-radius: 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.cbb-home-primary {
+  border: 0;
+  background: #1557C0;
+  color: #fff;
+  font-weight: 800;
+  padding: 12px 18px;
+}
+.cbb-home-secondary {
+  border: 1px solid #96B6F3;
+  background: #fff;
+  color: #1A1850;
+  font-weight: 800;
+  padding: 12px 18px;
+}
+.cbb-home-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.cbb-home-card {
+  text-align: left;
+  border: 1px solid #D5DFEF;
+  background: #F7FAFF;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cbb-home-card b { color: #1A1850; font-size: 18px; }
+.cbb-home-card span { color: #3F4858; }
+.cmb-top, .cmb-item { min-height: 44px; }
+@media (max-width: 820px) {
+  body.cbb-calm-nav #sidebar { width: 100%; }
+  body.cbb-calm-nav #app { flex-direction: column; height: auto; min-height: 100vh; }
+  .cbb-home-cards { grid-template-columns: 1fr; }
+  .cbb-home h2 { font-size: 28px; }
+}
