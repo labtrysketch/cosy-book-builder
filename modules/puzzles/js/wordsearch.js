@@ -118,13 +118,31 @@
     const listed = custom.length >= 4;
     const longList = listed && custom.length >= 15;
     let size = +params.gridSize || (longList ? 20 : (large ? LARGE_SIZE[diff] : SIZE_BY[diff]));
-    let want = +params.wordCount || (listed ? custom.length : (large ? LARGE_COUNT[diff] : COUNT_BY[diff]));
+    const autoCount = listed ? listedAutoCount(diff, large, size) : (large ? LARGE_COUNT[diff] : COUNT_BY[diff]);
+    let want = +params.wordCount || autoCount;
     want = Math.min(want, pool.length);
     const ALLDIRS = ["E", "S", "SE", "NE", "W", "N", "NW", "SW"];
     const dirNames = params.dirs === "all" || (params.dirs !== "level" && longList) ? ALLDIRS : DIR_SETS[diff];
     const lockSize = !!+params.gridSize || longList;
+    const minWant = Math.min(4, pool.length);
+    for (let n = want; n >= minWant; n -= Math.max(1, Math.ceil(want / 8))) {
+      const built = tryBuild(pool, n, size, lockSize, dirNames, diff, rng, themeName, params, seed);
+      if (built) return built;
+    }
+    throw new Error("Could not fit " + want + " words on a " + size + " × " + size + " grid. Change Words per puzzle to a smaller number, or choose a larger Grid size.");
+  }
+
+  /* Auto + a pasted list uses a difficulty-sized handful, scaled up on larger grids (about 18 on 20×20 Hard). */
+  function listedAutoCount(diff, large, size) {
+    const base = (large ? LARGE_COUNT : COUNT_BY)[diff] || 12;
+    const ref = (large ? LARGE_SIZE : SIZE_BY)[diff] || 15;
+    if (size <= ref) return base;
+    return Math.max(base, Math.round(base + (size - ref) * 0.35));
+  }
+
+  function tryBuild(pool, want, size, lockSize, dirNames, diff, rng, themeName, params, seed) {
     for (let attempt = 0; attempt < 80; attempt++) {
-      const r = rng.fork("p" + attempt);
+      const r = rng.fork("p" + want + "-" + attempt);
       const sz = lockSize ? size : size + Math.floor(attempt / 15);
       const words = pickWords(pool, want, r, sz);
       if (words.length < Math.min(4, want)) continue;
@@ -141,7 +159,7 @@
         }
       }
     }
-    throw new Error("Could not build a word search from that list - try fewer or shorter words.");
+    return null;
   }
 
   function verify(p) {
@@ -232,7 +250,7 @@
       { key: "words", label: "…or type / paste your own words (one per line or separated by commas). If you fill this in, it's used instead of the themes.", type: "wordlist", default: "" },
       { key: "title", label: "Title for your own list (optional)", type: "text", default: "" },
       { key: "gridSize", label: "Grid size", type: "select", default: "", options: [["", "Auto (20 × 20 when you paste 15+ words, otherwise grows with difficulty)"], [10, "10 × 10"], [12, "12 × 12"], [15, "15 × 15"], [18, "18 × 18"], [20, "20 × 20"], [25, "25 × 25"]] },
-      { key: "wordCount", label: "Words per puzzle", type: "select", default: "", options: [["", "Auto (all of your words, or grows with difficulty)"], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"], [18, "18"], [20, "20"], [24, "24"]] },
+      { key: "wordCount", label: "Words per puzzle", type: "select", default: "", options: [["", "Auto (handful from your list)"], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"], [18, "18"], [20, "20"], [24, "24"]] },
       { key: "dirs", label: "Word directions", type: "select", default: "", options: [["", "Auto (all 8 directions when you paste 15+ words, otherwise follows difficulty)"], ["all", "All 8 directions (across, down, diagonal and backwards)"], ["level", "Follow the difficulty (Easy = across & down only)"]] },
       { key: "largePrint", label: "Large print (fewer words, bigger letters)", type: "check", default: false },
       { key: "colorPills", label: "Colourful answer-key highlights (optional, for Etsy printables — leave off for KDP)", type: "check", default: false }

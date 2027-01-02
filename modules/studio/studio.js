@@ -1089,6 +1089,8 @@
         if (note) note.textContent = txt;
         if (bar) bar.querySelector("i").style.width = Math.round((i / Math.max(1, n)) * 100) + "%";
       };
+      prog(0, 1, "Starting the interior PDF…");
+      if (CBBP.yieldToBrowser) await CBBP.yieldToBrowser();
       try {
         persist();
         const book = await CBBP.book.buildBook(cfg, prog);
@@ -1128,6 +1130,8 @@
     }
     function schedulePreview(delay) {
       if (embedId || (st.step !== 2 && st.step !== 3)) return;
+      const busy = root.querySelector("#stBusy");
+      if (busy) { busy.hidden = false; busy.textContent = "Making a sample…"; }
       clearTimeout(timer);
       timer = setTimeout(buildPreview, delay == null ? 400 : delay);
     }
