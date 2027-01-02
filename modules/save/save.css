@@ -1,0 +1,8 @@
+/* Save button on maker screens. Touch-sized on iPad-width layouts. */
+.cbb-save {
+  min-height: 40px;
+}
+body.cbb-studio .cbb-save {
+  min-height: 40px;
+  font-weight: 800;
+}

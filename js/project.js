@@ -110,6 +110,15 @@
 
   async function loadAny() {
     const fromIdb = await idbLoad();
+    const fromLocal = (() => {
+      try {
+        const t = localStorage.getItem(KEY);
+        return t ? JSON.parse(t) : null;
+      } catch (e) { return null; }
+    })();
+    const idbTime = fromIdb && fromIdb.updatedAt ? fromIdb.updatedAt : 0;
+    const localTime = fromLocal && fromLocal.updatedAt ? fromLocal.updatedAt : 0;
+    if (fromLocal && localTime >= idbTime) return normalize(fromLocal);
     if (fromIdb) return normalize(fromIdb);
     return loadLocal();
   }

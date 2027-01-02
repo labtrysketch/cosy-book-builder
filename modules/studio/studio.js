@@ -314,6 +314,11 @@
     const set = () => cfg.sets[sel] || cfg.sets[0];
     const persist = () => { st.sel = sel; saveCfg(api, project, cfg); };
     const map = () => pageMap(cfg);
+    const bookCode = () => {
+      const kind = CBB.Save && CBB.Save.kindOf ? CBB.Save.kindOf(project) : (w.bookType || "puzzles");
+      if (kind && kind !== "puzzles") return "";
+      return (cfg && cfg.seed) || "";
+    };
 
     function go(step) {
       st.step = Math.max(1, Math.min(5, step));
@@ -332,9 +337,11 @@
     function refreshChrome() {
       const m = map();
       const trim = CBB.KDP.trimById(project.trimId);
-      const name = cfg.title || project.name || "Untitled book";
+      const kind = CBB.Save && CBB.Save.kindOf ? CBB.Save.kindOf(project) : "puzzles";
+      const name = (kind && kind !== "puzzles" && CBB.Save.titleOf ? CBB.Save.titleOf(project) : "") || cfg.title || project.name || "Untitled book";
       root.querySelector(".st-bookname").textContent = name;
-      root.querySelector(".st-codebox b").textContent = cfg.seed || "—";
+      const codeBox = root.querySelector(".st-codebox b");
+      if (codeBox) codeBox.textContent = bookCode() || "";
       const sum = root.querySelector(".st-striphead .sum");
       if (sum) sum.textContent = `${m.puzzles} puzzles · ${m.total} pages · ${trim.label} · ${(cfg.palette === "bw" ? "Black & white" : "Cosy colour")} interior`;
       const mix = root.querySelector(".st-mix");
@@ -373,7 +380,7 @@
 
     function draw() {
       const next = STEPS[st.step] || STEPS[0];
-      const nextLabel = st.step === 5 ? "Save book" : ("Next: " + (STEPS[st.step] ? STEPS[st.step].label : "") + " →");
+      const nextLabel = st.step === 5 ? "Save" : ("Next: " + (STEPS[st.step] ? STEPS[st.step].label : "") + " →");
       root.innerHTML = `
         <button type="button" id="pz_makePdf" class="st-hook" tabindex="-1" aria-hidden="true">Make my interior PDF</button>
         <button type="button" id="pz_shuffleSeed" class="st-hook" tabindex="-1" aria-hidden="true">New puzzles</button>
@@ -388,14 +395,14 @@
           <div class="st-steps">${stepperHtml()}</div>
           <div class="st-stepnav">
             <button type="button" class="st-btn" data-act="back"${st.step === 1 ? " disabled" : ""}>Back</button>
-            <button type="button" class="st-btn primary" data-act="next">${esc(st.step === 5 ? "Save book" : nextLabel)}</button>
+            <button type="button" class="st-btn primary" data-act="next">${esc(st.step === 5 ? "Save" : nextLabel)}</button>
           </div>
         </div>
         <div class="st-body">
           <aside class="st-rail">
             <div class="st-raillabel">ALL TOOLS</div>
             ${railHtml()}
-            <div class="st-codebox"><small>Book code</small><b>${esc(cfg.seed || "—")}</b><small>Same code, same puzzles</small></div>
+            ${bookCode() ? `<div class="st-codebox"><small>Book code</small><b>${esc(bookCode())}</b><small>Same code, same puzzles</small></div>` : ""}
           </aside>
           <div class="st-main" id="stMain"></div>
         </div>
@@ -435,9 +442,9 @@
       root.querySelector("[data-act=back]").onclick = () => go(st.step - 1);
       root.querySelector("[data-act=next]").onclick = () => {
         if (st.step === 5) {
-          if (CBB.Recent && CBB.Recent.record) CBB.Recent.record("save");
-          CBB.Project.saveLocal(project);
-          toast("Book saved in this browser. Same code rebuilds the same puzzles.");
+          persist();
+          if (CBB.Save && CBB.Save.book) CBB.Save.book();
+          else toast("Save is not ready yet.");
           return;
         }
         if (st.step === 1 && w.bookType !== "puzzles") {
@@ -459,7 +466,13 @@
         const r = RAIL.find((x) => x.id === b.dataset.rail);
         if (!r) return;
         if (r.step) go(r.step);
-        else if (r.module) { embedId = r.module; draw(); }
+        else if (r.module) {
+          if (r.module === "planner") w.bookType = "planner";
+          else if (r.module === "colouring") w.bookType = "colouring";
+          else if (r.module === "svgpages") w.bookType = "svgbook";
+          embedId = r.module;
+          draw();
+        }
       });
       root.querySelectorAll("[data-mod]").forEach((b) => b.onclick = () => { embedId = b.dataset.mod; draw(); });
       root.querySelector(".st-secs").onclick = (e) => {
@@ -1022,11 +1035,10 @@
           <p style="margin-top:12px"><b>Cover PDF</b><br>Full wrap · ${project.paper === "cream" ? "Cream" : "White"}<br>${(Math.round(spec.W * 1000) / 1000)} × ${(Math.round(spec.H * 1000) / 1000)} in · With bleed</p>
           <button type="button" class="st-btn primary" data-act="pdfcov">Export cover template PDF</button>
           <p class="st-hint">This downloads the KDP cover guide template. A designed wrap exports from Cover Designer.</p>
-          <div class="st-lbl">Book code</div>
-          <div class="st-row"><b style="font-size:22px">${esc(cfg.seed || "")}</b><button type="button" class="st-link" data-act="copycode">Copy</button></div>
-          <p class="st-hint">Save this code to rebuild the same puzzles later from Recent.</p>
-          <button type="button" class="st-btn" data-act="savecode">Save book code</button>
-          <button type="button" class="st-btn" data-act="savejson">Save project as JSON</button>
+          ${bookCode() ? `<div class="st-lbl">Book code</div>
+          <div class="st-row"><b style="font-size:22px">${esc(bookCode())}</b><button type="button" class="st-link" data-act="copycode">Copy</button></div>
+          <p class="st-hint">Copy this code to share the same puzzles. Save keeps the book in Recent and downloads a backup.</p>` : `<p class="st-hint">Save keeps this book in Recent and downloads a backup you can open later with File → Load.</p>`}
+          <button type="button" class="st-btn primary" data-act="savebook">Save</button>
         </section>
       </div>`;
       main.querySelector("[data-open=review]").onclick = () => { embedId = "review"; draw(); };
@@ -1064,19 +1076,15 @@
         api.download(CBB.CoverTemplate.pdfBlob(spec2, "in"), CBB.CoverTemplate.fileStem(spec2) + ".pdf");
         toast("Cover template PDF saved.");
       };
-      main.querySelector("[data-act=copycode]").onclick = async () => {
-        try { await navigator.clipboard.writeText(cfg.seed || ""); toast("Book code copied."); }
-        catch (e) { toast(cfg.seed || ""); }
+      const copyBtn = main.querySelector("[data-act=copycode]");
+      if (copyBtn) copyBtn.onclick = async () => {
+        try { await navigator.clipboard.writeText(bookCode()); toast("Book code copied."); }
+        catch (e) { toast(bookCode()); }
       };
-      main.querySelector("[data-act=savecode]").onclick = () => {
+      main.querySelector("[data-act=savebook]").onclick = () => {
         persist();
-        if (CBB.Recent && CBB.Recent.record) CBB.Recent.record("code");
-        toast("Book code saved to Recent.");
-      };
-      main.querySelector("[data-act=savejson]").onclick = () => {
-        persist();
-        CBB.Project.downloadJSON(project);
-        toast("Project JSON saved.");
+        if (CBB.Save && CBB.Save.book) CBB.Save.book();
+        else toast("Save is not ready yet.");
       };
     }
 
@@ -1208,6 +1216,7 @@
       stop() { alive = false; token++; clearTimeout(timer); },
       go, refresh() { cfg = loadCfg(api, project); draw(); }
     };
+    persist();
     draw();
   }
 

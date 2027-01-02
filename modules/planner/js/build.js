@@ -7,21 +7,95 @@
 
   function jsPDFCtor() { const J = window.jspdf && window.jspdf.jsPDF; if (!J) throw new Error("PDF library missing"); return J; }
 
+  function yieldSoon() {
+    return new Promise((resolve) => {
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => setTimeout(resolve, 0));
+      else setTimeout(resolve, 0);
+    });
+  }
+
+  function pageSlice(pl, part) {
+    if (!part || part === "all") return { from: 0, to: pl.pages.length, label: "" };
+    const firstLate = pl.pages.findIndex((pg) => pg.month >= 6);
+    const split = firstLate < 0 ? pl.pages.length : firstLate;
+    if (part === "h1") return { from: 0, to: split, label: "jan-jun" };
+    if (part === "h2") return { from: split, to: pl.pages.length, label: "jul-dec" };
+    return { from: 0, to: pl.pages.length, label: "" };
+  }
+
+  function makeDoc(theme, pl, partLabel) {
+    const J = jsPDFCtor(), L = P.Layout;
+    const doc = new J({ unit: "in", format: [L.PAGE.w, L.PAGE.h], orientation: "p", compress: true, putOnlyUsedFonts: true });
+    const title = `${theme.titleLine || theme.name} ${pl.year} Planner (${pl.edition})${partLabel ? " · " + partLabel : ""}`;
+    doc.setProperties({ title, creator: "Cosy Book Builder · Planner Maker" });
+    return doc;
+  }
+
+  function drawRange(doc, pl, theme, images, from, to, check) {
+    const L = P.Layout;
+    const base = P.Painters.pdf(doc), p = check ? P.Painters.recorder(base) : base;
+    let drawn = 0;
+    for (let i = from; i < to; i++) {
+      if (drawn) doc.addPage([L.PAGE.w, L.PAGE.h], "p");
+      L.renderPage(p, pl, i, { theme, images: images || [] });
+      drawn++;
+    }
+    if (drawn % 2) {
+      doc.addPage([L.PAGE.w, L.PAGE.h], "p");
+      drawn++;
+    }
+    return { pages: drawn, issues: p.issues || [] };
+  }
+
   function interior(opt) {
-    const L = P.Layout, J = jsPDFCtor();
+    const L = P.Layout;
     const theme = P.Themes.get(opt.themeId);
     const pl = L.plan(opt);
     const n = pl.pages.length;
     if (n % 2) throw new Error("Page count must be even");
     if (n > CBB.KDP.MAX_PAGES) throw new Error(`Too many pages for KDP (${n} > ${CBB.KDP.MAX_PAGES})`);
-    const doc = new J({ unit: "in", format: [L.PAGE.w, L.PAGE.h], orientation: "p", compress: true });
-    doc.setProperties({ title: `${theme.titleLine || theme.name} ${pl.year} Planner (${pl.edition})`, creator: "Cosy Book Builder · Planner Maker" });
+    const slice = pageSlice(pl, opt.part);
+    const doc = makeDoc(theme, pl, slice.label);
+    const drawn = drawRange(doc, pl, theme, opt.images, slice.from, slice.to, opt.check);
+    return { doc, pages: drawn.pages, plan: pl, theme, issues: drawn.issues, inside: CBB.KDP.insideMargin(n) + L.GUTTER_EXTRA, part: slice.label };
+  }
+
+  async function interiorAsync(opt) {
+    const L = P.Layout;
+    const theme = P.Themes.get(opt.themeId);
+    const pl = opt.plan || L.plan(opt);
+    const n = pl.pages.length;
+    if (n % 2) throw new Error("Page count must be even");
+    if (n > CBB.KDP.MAX_PAGES) throw new Error(`Too many pages for KDP (${n} > ${CBB.KDP.MAX_PAGES})`);
+    const slice = pageSlice(pl, opt.part);
+    const doc = makeDoc(theme, pl, slice.label);
     const base = P.Painters.pdf(doc), p = opt.check ? P.Painters.recorder(base) : base;
-    for (let i = 0; i < n; i++) {
-      if (i) doc.addPage([L.PAGE.w, L.PAGE.h], "p");
+    const total = slice.to - slice.from;
+    let drawn = 0;
+    const prog = opt.onProgress || function () {};
+    prog(0, total, "Starting the planner PDF…");
+    await yieldSoon();
+    for (let i = slice.from; i < slice.to; i++) {
+      if (drawn) doc.addPage([L.PAGE.w, L.PAGE.h], "p");
       L.renderPage(p, pl, i, { theme, images: opt.images || [] });
+      drawn++;
+      if (drawn === total || drawn % 8 === 0) {
+        prog(drawn, total, "Building page " + drawn + " of " + total + "…");
+        await yieldSoon();
+      }
     }
-    return { doc, pages: n, plan: pl, theme, issues: p.issues || [], inside: CBB.KDP.insideMargin(n) + L.GUTTER_EXTRA };
+    if (drawn % 2) {
+      doc.addPage([L.PAGE.w, L.PAGE.h], "p");
+      drawn++;
+    }
+    prog(drawn, drawn, "Packing the PDF…");
+    await yieldSoon();
+    return { doc, pages: drawn, plan: pl, theme, issues: p.issues || [], inside: CBB.KDP.insideMargin(n) + L.GUTTER_EXTRA, part: slice.label };
+  }
+
+  function pdfBlob(doc) {
+    const buf = doc.output("arraybuffer");
+    return new Blob([buf], { type: "application/pdf" });
   }
 
   function cover(opt) {
@@ -89,5 +163,5 @@
     return { doc, size, spineText, barcodeZone: { x: bx + TRIM.w - 0.25 - 2, y: B + TRIM.h - 0.25 - 1.2, w: 2, h: 1.2 } };
   }
 
-  P.Build = { TRIM, interior, cover };
+  P.Build = { TRIM, interior, interiorAsync, pdfBlob, cover, pageSlice };
 })();
