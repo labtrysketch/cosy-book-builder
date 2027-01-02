@@ -1,0 +1,51 @@
+/* Studio puzzle fields — all type settings, including every cosy theme. */
+.st-themes-all { grid-template-columns: 1fr 1fr; }
+.st-theme span { font-family: "Montserrat", "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.st-themelinks, .st-wordtools { margin: 6px 0 4px; flex-wrap: wrap; }
+.st-wordtools .st-btn { min-height: 36px; }
+.st-settings .st-theme,
+.st-settings .st-choice,
+.st-settings .st-opt { min-height: 36px; }
+.st-settings textarea { min-height: 88px; }
+
+@media (max-width: 980px) {
+  body.cbb-studio .st-main {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.cbb-studio .st-grid.idea,
+  body.cbb-studio .st-grid.puzzles,
+  body.cbb-studio .st-grid.pages,
+  body.cbb-studio .st-grid.cover,
+  body.cbb-studio .st-grid.check {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100%;
+  }
+  body.cbb-studio .st-grid.idea .st-card,
+  body.cbb-studio .st-grid.puzzles .st-card,
+  body.cbb-studio .st-grid.pages .st-card,
+  body.cbb-studio .st-grid.cover .st-card,
+  body.cbb-studio .st-grid.check .st-card,
+  body.cbb-studio .st-grid.puzzles .st-card:last-child,
+  body.cbb-studio .st-grid.idea .st-card:last-child,
+  body.cbb-studio .st-grid.pages .st-card:last-child,
+  body.cbb-studio .st-grid.cover .st-card:last-child,
+  body.cbb-studio .st-grid.check .st-card:last-child {
+    grid-column: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  body.cbb-studio .st-settings { overflow: visible; }
+  body.cbb-studio .st-setbody { overflow: visible; flex: none; min-height: auto; }
+  body.cbb-studio .st-dials { grid-template-columns: 1fr; }
+  body.cbb-studio .st-opts.plans { grid-template-columns: 1fr 1fr; }
+  body.cbb-studio .st-opts.plans .st-opt { white-space: normal; min-height: 40px; }
+  body.cbb-studio .st-theme,
+  body.cbb-studio .st-choice,
+  body.cbb-studio .st-opt,
+  body.cbb-studio .st-btn,
+  body.cbb-studio .st-type { min-height: 40px; }
+  body.cbb-studio .st-paperwrap { min-height: 280px; }
+  body.cbb-studio .st-rail { width: 112px; }
+}

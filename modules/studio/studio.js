@@ -56,6 +56,10 @@
     l.rel = "stylesheet";
     l.href = "modules/studio/studio.css";
     document.head.appendChild(l);
+    const fields = document.createElement("link");
+    fields.rel = "stylesheet";
+    fields.href = "modules/studio/puzzle-fields.css";
+    document.head.appendChild(fields);
   }
   function classicOn() { try { return localStorage.getItem(CLASSIC_KEY) === "1"; } catch (e) { return false; } }
   function setClassic(on) { try { localStorage.setItem(CLASSIC_KEY, on ? "1" : "0"); } catch (e) {} }
@@ -66,12 +70,6 @@
     const box = document.createElement("div");
     box.innerHTML = String(html || "");
     return box.innerText.replace(/\n{3,}/g, "\n\n").trim();
-  }
-  function studioOptLabel(label) {
-    const s = String(label || "");
-    if (s.length <= 28) return s;
-    const cut = s.split(" (")[0].trim();
-    return cut || s;
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function toast(msg) { if (CBB.toast) CBB.toast(msg); }
@@ -594,43 +592,8 @@
     }
 
     function typeFieldsHtml(s) {
-      const t = CBBP.types[s.type];
-      if (!t) return "";
-      const rank = (f) => (f.type === "themes" || f.type === "cwthemes" ? 0 : f.type === "wordlist" || f.type === "textarea" ? 1 : f.type === "select" ? 2 : 3);
-      const fields = t.fields.slice().sort((a, b) => rank(a) - rank(b));
-      return fields.map((f) => {
-        const val = s.params[f.key];
-        if (f.type === "select") {
-          const compact = f.options.length <= 6 && f.options.every(([, l]) => String(l).length < 28);
-          if (!compact) {
-            return `<label class="st-field">${esc(f.label)}<select data-fsel="${esc(f.key)}">${f.options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? " selected" : ""} title="${esc(l)}">${esc(studioOptLabel(l))}</option>`).join("")}</select></label>`;
-          }
-          const opts = f.options.map(([v, l]) => `<button type="button" class="st-opt${String(v) === String(val) ? " on" : ""}" data-fk="${esc(f.key)}" data-fv="${esc(v)}"><i class="st-rd"></i>${esc(l)}</button>`).join("");
-          return `<div class="st-lbl">${esc(f.label)}</div><div class="st-opts two">${opts}</div>`;
-        }
-        if (f.type === "check") {
-          return `<button type="button" class="st-choice${val ? " on" : ""}" data-fcheck="${esc(f.key)}"><i class="st-cb${val ? " on" : ""}">${val ? "✓" : ""}</i>${esc(f.label)}</button>`;
-        }
-        if (f.type === "themes" || f.type === "cwthemes") {
-          const list = f.type === "themes" ? CBBP.themes : CBBP.cwThemes;
-          const ids = Array.isArray(val) ? val : [];
-          const showAll = !!st.themesAll;
-          const shown = showAll ? list : list.slice(0, 4);
-          return `<div class="st-lbl">Themes <small>Each puzzle uses the next theme</small></div>
-            <div class="st-themes">${shown.map((th) => `<button type="button" class="st-theme${ids.includes(th.id) ? " on" : ""}" data-theme="${esc(th.id)}"><i class="st-cb${ids.includes(th.id) ? " on" : ""}">${ids.includes(th.id) ? "✓" : ""}</i><span>${esc(th.name)}</span></button>`).join("")}</div>
-            ${list.length > 4 ? `<button type="button" class="st-link" data-act="themesall">${showAll ? "Show fewer themes" : "Show all themes"}</button>` : ""}`;
-        }
-        if (f.type === "wordlist" || f.type === "textarea") {
-          const open = f.type !== "wordlist" || st.ownWords || String(val || "").trim();
-          return `${open ? `<label class="st-field">${esc(f.label)}<textarea data-ftext="${esc(f.key)}" rows="3">${esc(val || "")}</textarea></label>` : ""}
-            ${f.type === "wordlist" ? `<div class="st-row"><button type="button" class="st-link" data-act="ownwords">+ Use my own words</button><span>or</span><button type="button" class="st-link" data-act="uploadwords">Upload a .txt or .csv</button><input type="file" id="stWordFile" accept=".txt,.csv,text/plain,text/csv" hidden></div>` : ""}`;
-        }
-        if (f.type === "text") {
-          if (f.key === "title" && !st.ownWords && !String(set().params.words || "").trim()) return "";
-          return `<label class="st-field">${esc(f.label)}<input data-ftext="${esc(f.key)}" value="${esc(val || "")}"></label>`;
-        }
-        return "";
-      }).join("");
+      if (window.CBBStudioFields && CBBStudioFields.html) return CBBStudioFields.html(s);
+      return "";
     }
 
     function drawPuzzles(main) {
@@ -753,45 +716,11 @@
         set().plan = plans[Math.max(0, Math.min(plans.length - 1, i))].id;
         changed(true);
       });
-      const themesAll = main.querySelector("[data-act=themesall]");
-      if (themesAll) themesAll.onclick = () => { st.themesAll = !st.themesAll; api.changed(); draw(); };
-      main.querySelectorAll("[data-fsel]").forEach((el) => el.onchange = () => {
-        const f = CBBP.types[set().type].fields.find((x) => x.key === el.dataset.fsel);
-        const opt = f && f.options.find(([v]) => String(v) === el.value);
-        set().params[el.dataset.fsel] = opt ? opt[0] : el.value;
-        changed(true);
-      });
+      if (window.CBBStudioFields && CBBStudioFields.bind) CBBStudioFields.bind(main, { set, changed, persist, schedulePreview });
       const newP = main.querySelector("[data-act=newpuzzles]");
       if (newP) newP.onclick = () => root.querySelector("#pz_shuffleSeed").click();
       const makeP = main.querySelector("[data-act=makepdf]");
       if (makeP) makeP.onclick = () => root.querySelector("#pz_makePdf").click();
-      main.querySelectorAll("[data-fk]").forEach((b) => b.onclick = () => {
-        const f = CBBP.types[set().type].fields.find((x) => x.key === b.dataset.fk);
-        const opt = f && f.options.find(([v]) => String(v) === b.dataset.fv);
-        set().params[b.dataset.fk] = opt ? opt[0] : b.dataset.fv;
-        changed(true);
-      });
-      main.querySelectorAll("[data-fcheck]").forEach((b) => b.onclick = () => { const k = b.dataset.fcheck; set().params[k] = !set().params[k]; changed(true); });
-      main.querySelectorAll("[data-theme]").forEach((b) => b.onclick = () => {
-        const s = set(); const ids = Array.isArray(s.params.themes) ? s.params.themes.slice() : [];
-        const i = ids.indexOf(b.dataset.theme);
-        if (i >= 0) ids.splice(i, 1); else ids.push(b.dataset.theme);
-        s.params.themes = ids; changed(true);
-      });
-      main.querySelectorAll("[data-ftext]").forEach((el) => el.oninput = () => { set().params[el.dataset.ftext] = el.value; persist(); schedulePreview(); });
-      const own = main.querySelector("[data-act=ownwords]");
-      if (own) own.onclick = () => { st.ownWords = true; api.changed(); draw(); setTimeout(() => { const ta = document.querySelector("[data-ftext=words]"); if (ta) ta.focus(); }, 0); };
-      const up = main.querySelector("[data-act=uploadwords]");
-      const file = main.querySelector("#stWordFile");
-      if (up && file) {
-        up.onclick = () => file.click();
-        file.onchange = () => {
-          const f = file.files && file.files[0]; if (!f) return;
-          const reader = new FileReader();
-          reader.onload = () => { set().params.words = String(reader.result || "").replace(/^\uFEFF/, ""); changed(true); };
-          reader.readAsText(f);
-        };
-      }
       main.querySelectorAll("[data-per]").forEach((b) => b.onclick = () => { set().perPage = +b.dataset.per; changed(true); });
       main.querySelector("[data-act=resetset]").onclick = () => {
         const s = set(); s.params = CBBP.book.defaultParams(s.type); s.plan = "ramp";

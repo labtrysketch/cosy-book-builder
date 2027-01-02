@@ -750,8 +750,8 @@ body.cbb-studio #toast { z-index: 80; }
 .st-dial svg, .st-dialsvg { max-width: 176px; }
 .st-opts.plans { grid-template-columns: 1fr 1fr; }
 .st-opts.plans .st-opt { min-height: 28px; white-space: nowrap; }
-.st-settings { overflow: hidden; }
-.st-setbody { flex: 1; min-height: 0; overflow: auto; }
+.st-settings { overflow: auto; }
+.st-setbody { flex: none; min-height: 0; overflow: visible; }
 .st-setactions {
   display: flex;
   justify-content: space-between;
