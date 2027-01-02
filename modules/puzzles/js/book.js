@@ -342,10 +342,11 @@
   }
 
   /* ---------- generation (async, with progress) ---------- */
-  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const tick = () => (NS.yieldToBrowser ? NS.yieldToBrowser() : new Promise((r) => setTimeout(r, 0)));
   async function generatePuzzles(cfg, onProgress, cancel) {
     const specs = planPuzzles(cfg), out = [];
-    let last = Date.now();
+    if (onProgress) onProgress(0, specs.length, "Making puzzle 1 of " + specs.length);
+    await tick();
     for (let k = 0; k < specs.length; k++) {
       if (cancel && cancel.cancelled) throw new Error("cancelled");
       const sp = specs[k], set = cfg.sets[sp.setIndex], t = NS.types[sp.type];
@@ -357,7 +358,8 @@
       p.number = sp.number; p.setIndex = sp.setIndex; p.title = p.title || "";
       p.check = t.verify(p);
       out.push(p);
-      if (Date.now() - last > 40) { last = Date.now(); if (onProgress) onProgress(k + 1, specs.length, "Making puzzle " + (k + 1) + " of " + specs.length); await tick(); }
+      if (onProgress) onProgress(k + 1, specs.length, "Making puzzle " + (k + 1) + " of " + specs.length);
+      await tick();
     }
     if (onProgress) onProgress(specs.length, specs.length, "Puzzles done");
     return out;
@@ -384,9 +386,11 @@
       if (cancel && cancel.cancelled) throw new Error("cancelled");
       if (i) doc.addPage([sh.w, sh.h], sh.w > sh.h ? "landscape" : "portrait");
       renderPage(P, cfg, book.pages, i);
-      if (i % 6 === 5) { if (onProgress) onProgress(i + 1, n, "Drawing page " + (i + 1) + " of " + n); await tick(); }
+      if (onProgress) onProgress(i + 1, n, "Drawing page " + (i + 1) + " of " + n);
+      await tick();
     }
     if (onProgress) onProgress(n, n, "Finishing PDF");
+    await tick();
     return doc;
   }
 

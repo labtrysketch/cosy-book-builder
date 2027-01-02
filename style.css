@@ -59,6 +59,14 @@ a { color: var(--cobalt); }
 .nav-sec .ico { width: 1.4em; text-align: center; }
 .nav-empty { color: #8E98C4; cursor: default; font-size: 12.5px; padding: 4px 10px; }
 .side-foot { border-top: 1px solid rgba(197, 227, 232, .18); padding-top: 12px; }
+.side-foot .ghost,
+.side-foot label.btn {
+  color: #F4FBFC;
+  border-color: rgba(197, 227, 232, .45);
+  background: transparent;
+}
+.side-foot .ghost:hover,
+.side-foot label.btn:hover { background: rgba(142, 217, 222, .16); }
 .proj-name { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #C5D0F0; }
 .proj-name input {
   width: 100%; border: 1px solid rgba(197, 227, 232, .3); border-radius: 10px;

@@ -287,7 +287,11 @@
     c.answerKey = true;
     return c;
   }
-  function schedulePreview(delay) { clearTimeout(timer); timer = setTimeout(buildPreview, delay == null ? 450 : delay); }
+  function schedulePreview(delay) {
+    if ($("busy")) $("busy").hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(buildPreview, delay == null ? 450 : delay);
+  }
   async function buildPreview() {
     const my = ++token; $("busy").hidden = false;
     try {
@@ -372,6 +376,8 @@
     const btn = $("makePdf"), bar = $("bar"), res = $("result");
     if (!(window.jspdf && window.jspdf.jsPDF)) { toast("The PDF library didn't load. Refresh the page and try again."); return; }
     btn.disabled = true; $("barWrap").hidden = false; bar.style.width = "0%"; res.hidden = true; res.className = "pz-result";
+    $("progressText").textContent = "Starting the interior PDF…";
+    if (NS.yieldToBrowser) await NS.yieldToBrowser();
     const t0 = Date.now();
     const prog = (i, n, txt) => { bar.style.width = Math.round((i / n) * (txt.startsWith("Making") || txt === "Puzzles done" ? 55 : 45) + (txt.startsWith("Making") || txt === "Puzzles done" ? 0 : 55)) + "%"; $("progressText").textContent = txt; };
     try {

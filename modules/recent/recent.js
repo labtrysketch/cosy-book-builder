@@ -640,7 +640,7 @@
   }
   function help() {
     panel("Help", `
-      <p>Use the menu bar like a desktop app. <b>File</b> holds New Document, Open, Open Recent, Save, Save As, Import, and Choose working folder.</p>
+      <p>Use the menu bar like a desktop app. <b>File</b> holds New Document, Open or Load, Open Recent or Recent, Save, Save As, Import, and Choose working folder. In the studio view, Load and Recent are the same actions as Open and Open Recent.</p>
       <p><b>Recent</b> remembers book codes and settings so the same code rebuilds the same puzzles. Tap an entry to reload it.</p>
       <p>On a Mac, the working folder needs <b>Chrome or Edge</b>. Safari and Firefox keep Save JSON / Open JSON.</p>
       <p>The sidebar New, Save JSON and Open JSON buttons still work.</p>
@@ -654,8 +654,8 @@
     return [
       { id: "file", label: "File", items: [
         { id: "new", label: "New Document", shortcut: "Mod+Alt+N", run: newDocument },
-        { id: "open", label: "Open…", shortcut: "Mod+O", run: openBook },
-        { id: "recent", label: "Open Recent…", run: showRecent },
+        { id: "open", label: () => document.body.classList.contains("cbb-studio") ? "Load…" : "Open…", shortcut: "Mod+O", run: openBook },
+        { id: "recent", label: () => document.body.classList.contains("cbb-studio") ? "Recent" : "Open Recent…", run: showRecent },
         { sep: true },
         { id: "save", label: "Save", shortcut: "Mod+S", run: saveNow },
         { id: "saveas", label: "Save As…", shortcut: "Mod+Shift+S", run: saveAs },
@@ -671,6 +671,8 @@
         { note: "Undo and Redo work in the Cover Designer." }
       ]},
       { id: "view", label: "View", items: [
+        { id: "studio", label: "Studio view", run: () => { try { localStorage.setItem("cbb.studio.classic", "0"); } catch (e) {} CBB.show("studio"); } },
+        { id: "classic", label: "Classic view", run: () => { try { localStorage.setItem("cbb.studio.classic", "1"); } catch (e) {} CBB.show("book-wizard"); } },
         { id: "wizard", label: "Book Wizard", run: () => CBB.show("book-wizard") },
         { id: "interior", label: "Interior", run: () => CBB.show("interior") },
         { id: "cover", label: "Cover template", run: () => CBB.show("cover-template") },

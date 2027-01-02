@@ -18,5 +18,7 @@ window.CBB_MODULE_SCRIPTS = [
   "modules/review/review.js",
   "modules/planner/planner.js",
   "modules/progress/progress.js",
-  "modules/recent/recent.js"
+  "modules/recent/recent.js",
+  "modules/studio/puzzle-fields.js",
+  "modules/studio/studio.js"
 ];
