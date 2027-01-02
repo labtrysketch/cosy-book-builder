@@ -676,6 +676,20 @@
   /* ---------- menus ---------- */
   function coverDesigner() { return window.CBB && CBB.__coverDesigner; }
   function menus() {
+    const fileMenu = { id: "file", label: "File", items: [
+        { id: "new", label: "New Document", shortcut: "Mod+Alt+N", run: newDocument },
+        { id: "open", label: () => document.body.classList.contains("cbb-studio") ? "Load…" : "Open…", shortcut: "Mod+O", run: openBook },
+        { id: "recent", label: () => document.body.classList.contains("cbb-studio") ? "Recent" : "Open Recent…", run: showRecent },
+        { sep: true },
+        { id: "save", label: "Save", shortcut: "Mod+S", run: saveNow },
+        { id: "saveas", label: "Save As…", shortcut: "Mod+Shift+S", run: saveAs },
+        { id: "import", label: "Import…", run: importFile },
+        { sep: true },
+        { id: "folder", label: "Choose working folder…", run: chooseFolder },
+        { id: "export-recent", label: "Export Recent history…", run: exportRecent },
+        { note: () => FOLDER_OK ? (folder ? ("Folder: " + folderName) : "No working folder yet") : "Working folder needs Chrome or Edge" }
+      ]};
+    if (CBB.Home && CBB.Home.menus) return CBB.Home.menus(fileMenu);
     return [
       { id: "file", label: "File", items: [
         { id: "new", label: "New Document", shortcut: "Mod+Alt+N", run: newDocument },
