@@ -76,24 +76,106 @@
   }
   function jumpTo(m) { const i = pl.pages.findIndex(p => p.type === "colouring" && p.month === m); if (i >= 0) { pageIx = i; draw(); } }
 
-  async function exportInterior() {
-    const btn = $("#pl-int"); btn.disabled = true; btn.textContent = "Building…";
-    await new Promise(r => setTimeout(r, 30));
+  function persistPlanner() {
+    if (api && api.changed) api.changed();
+    const project = CBB.getProject && CBB.getProject();
+    if (project && CBB.Project && CBB.Project.saveLocal) CBB.Project.saveLocal(project);
+  }
+  function appleTouch() {
+    const ua = navigator.userAgent || "";
+    if (/iP(hone|ad|od)/.test(ua)) return true;
+    return navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
+  }
+  function fileName(pages, part) {
+    return `${state.themeId}-${state.year}-${state.edition}-interior-${pages}p${part ? "-" + part : ""}.pdf`;
+  }
+  function handOff(blob, name) {
+    const file = typeof File === "function" ? new File([blob], name, { type: "application/pdf" }) : null;
+    if (appleTouch() && file && navigator.share && navigator.canShare) {
+      let can = false;
+      try { can = navigator.canShare({ files: [file] }); } catch (e) { can = false; }
+      if (can) return navigator.share({ files: [file], title: name }).then(() => "shared").catch((err) => {
+        if (err && err.name === "AbortError") return "cancelled";
+        return openBlob(blob, name);
+      });
+    }
+    return Promise.resolve(openBlob(blob, name));
+  }
+  function openBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.rel = "noopener";
+    a.target = appleTouch() ? "_blank" : "_self";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return "downloaded";
+  }
+  function showReady(blob, name, pages) {
+    const box = $("#pl-ready");
+    if (!box) return;
+    box.hidden = false;
+    box.innerHTML = "";
+    const note = el("p", { class: "hint" }, `PDF ready: ${pages} pages · ${(blob.size / 1048576).toFixed(1)} MB. The planner stays open.`);
+    const save = el("button", { class: "btn primary", type: "button", id: "pl-savepdf" }, appleTouch() ? "Save PDF to Files" : "Save interior PDF");
+    save.onclick = () => handOff(blob, name).then((how) => {
+      if (how !== "cancelled") api.toast(how === "shared" ? "Choose Save to Files to keep the PDF." : "Interior PDF saved.");
+    });
+    box.appendChild(note);
+    box.appendChild(save);
+  }
+  function showParts(message) {
+    const box = $("#pl-parts");
+    if (!box) return;
+    box.hidden = false;
+    if (message) api.toast(message);
+  }
+
+  async function exportInterior(part) {
+    const btn = $("#pl-int");
+    const note = $("#pl-progress");
+    persistPlanner();
+    btn.disabled = true; btn.textContent = "Building…";
+    if (note) note.textContent = "Starting the planner PDF…";
     try {
-      const r = P.Build.interior({ edition: state.edition, year: state.year, weekStart: state.weekStart, themeId: state.themeId, images });
-      api.download(r.doc.output("blob"), `${state.themeId}-${state.year}-${state.edition}-interior-${r.pages}p.pdf`);
-      api.toast(`Interior ready: ${r.pages} pages`);
-    } catch (e) { api.toast(e.message); }
+      const r = await P.Build.interiorAsync({
+        edition: state.edition, year: state.year, weekStart: state.weekStart, themeId: state.themeId, images, plan: pl, part: part || "all",
+        onProgress(i, n, txt) { if (note) note.textContent = txt; btn.textContent = "Building " + i + " / " + n; }
+      });
+      const blob = P.Build.pdfBlob(r.doc);
+      r.doc = null;
+      const name = fileName(r.pages, r.part);
+      showReady(blob, name, r.pages);
+      if (!appleTouch()) openBlob(blob, name);
+      api.toast(appleTouch() ? "Interior ready. Tap Save PDF to Files." : `Interior ready: ${r.pages} pages`);
+      if (note) note.textContent = "";
+    } catch (e) {
+      showParts("Could not finish the full PDF. Download it in two parts instead.");
+      api.toast(e.message || "Could not build the planner PDF.");
+      if (note) note.textContent = "";
+    }
     btn.disabled = false; btn.textContent = "Download interior PDF";
   }
   function exportCover() {
+    persistPlanner();
     const c = P.Build.cover({ edition: state.edition, year: state.year, themeId: state.themeId, pages: pl.pages.length, weeks: pl.weeks.length });
-    api.download(c.doc.output("blob"), `${state.themeId}-${state.year}-${state.edition}-cover-${pl.pages.length}p.pdf`);
-    api.toast(`Cover ready: ${c.size.w.toFixed(3)} × ${c.size.h.toFixed(3)} in`);
+    const blob = P.Build.pdfBlob(c.doc);
+    c.doc = null;
+    const name = `${state.themeId}-${state.year}-${state.edition}-cover-${pl.pages.length}p.pdf`;
+    if (appleTouch()) {
+      showReady(blob, name, pl.pages.length);
+      api.toast("Cover ready. Tap Save PDF to Files.");
+    } else {
+      openBlob(blob, name);
+      api.toast(`Cover ready: ${c.size.w.toFixed(3)} × ${c.size.h.toFixed(3)} in`);
+    }
   }
 
   async function mount(container, project, a) {
-    api = a; state = api.moduleData();
+    api = a; state = api.moduleData("planner");
     state.edition = state.edition || "daily"; state.year = state.year || 2027; state.themeId = state.themeId || "cosy-kawaii";
     if (state.weekStart == null) state.weekStart = 1;
     root = el("div", { class: "view planner-view" });
@@ -108,7 +190,13 @@
           <label class="field">Week starts<select id="pl-ws"><option value="1">Monday</option><option value="0">Sunday</option></select></label>
         </div>
         <p id="pl-stats" class="mute"></p>
-        <div class="btn-row"><button id="pl-int" class="btn primary" type="button">Download interior PDF</button><button id="pl-cov" class="btn" type="button">Download cover PDF</button></div>
+        <div class="btn-row"><button id="pl-save" class="btn" type="button">Save</button><button id="pl-int" class="btn primary" type="button">Download interior PDF</button><button id="pl-cov" class="btn" type="button">Download cover PDF</button></div>
+        <p id="pl-progress" class="mute" aria-live="polite"></p>
+        <div id="pl-ready" hidden></div>
+        <div id="pl-parts" hidden>
+          <p class="hint">A full daily planner can be too large for iPad Safari in one download. These parts keep the same settings.</p>
+          <div class="btn-row"><button id="pl-h1" class="btn" type="button">Download January–June</button><button id="pl-h2" class="btn" type="button">Download July–December</button></div>
+        </div>
       </div>
       <div class="pl-main">
         <div class="panel pl-prev">
@@ -123,15 +211,21 @@
       </div>`;
     container.innerHTML = ""; container.appendChild(root);
     $("#pl-ed").value = state.edition; $("#pl-th").value = state.themeId; $("#pl-yr").value = state.year; $("#pl-ws").value = String(state.weekStart);
-    const save = () => { api.changed(); replan(); };
+    const save = () => { persistPlanner(); replan(); $("#pl-parts").hidden = state.edition !== "daily"; };
     $("#pl-ed").onchange = e => { state.edition = e.target.value; save(); };
-    $("#pl-yr").onchange = e => { state.year = Math.max(2025, Math.min(2035, parseInt(e.target.value, 10) || 2027)); save(); };
+    const saveYear = e => { state.year = Math.max(2025, Math.min(2035, parseInt(e.target.value, 10) || 2027)); save(); };
+    $("#pl-yr").onchange = saveYear;
+    $("#pl-yr").oninput = saveYear;
     $("#pl-ws").onchange = e => { state.weekStart = parseInt(e.target.value, 10); save(); };
-    $("#pl-th").onchange = async e => { state.themeId = e.target.value; api.changed(); await loadPictures(); picsGrid(); replan(); };
+    $("#pl-th").onchange = async e => { state.themeId = e.target.value; persistPlanner(); await loadPictures(); picsGrid(); replan(); };
     $("#pl-prev").onclick = () => { pageIx = Math.max(0, pageIx - 1); draw(); };
     $("#pl-next").onclick = () => { pageIx = Math.min(pl.pages.length - 1, pageIx + 1); draw(); };
     $("#pl-jump").onchange = e => { pageIx = parseInt(e.target.value, 10); draw(); };
-    $("#pl-int").onclick = exportInterior; $("#pl-cov").onclick = exportCover;
+    $("#pl-save").onclick = () => { persistPlanner(); if (CBB.Save && CBB.Save.book) CBB.Save.book(); else api.toast("Save is not ready yet."); };
+    $("#pl-int").onclick = () => exportInterior("all"); $("#pl-cov").onclick = exportCover;
+    $("#pl-h1").onclick = () => exportInterior("h1"); $("#pl-h2").onclick = () => exportInterior("h2");
+    $("#pl-parts").hidden = state.edition !== "daily";
+    persistPlanner();
     replan();
     try { await loadPictures(); } catch (e) { images = []; }
     picsGrid(); draw();

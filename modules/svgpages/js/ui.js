@@ -342,6 +342,7 @@
         <span class="sp-grow"></span>
         <span id="spSummary" class="sp-summary"></span>
         <button type="button" id="spInterior" title="Turn the pages into 300 DPI pictures inside your Interior, so the top Export button can use them">Use in Interior…</button>
+        <button type="button" id="spSave">Save</button>
         <button type="button" id="spExport" class="sp-go">⬇ Export book PDF</button>
       </div>
       <div id="spNotice" class="sp-notice"></div><div id="spStatus" class="sp-status"></div>
@@ -368,6 +369,7 @@
     });
     r.querySelector("#spBlank").onclick = insertBlank; r.querySelector("#spDup").onclick = duplicateSel; r.querySelector("#spDel").onclick = removeSel;
     r.querySelector("#spUp").onclick = () => move(-1); r.querySelector("#spDown").onclick = () => move(1); r.querySelector("#spSort").onclick = sortByName; r.querySelector("#spUndo").onclick = undo;
+    r.querySelector("#spSave").onclick = () => { M.api.changed(); if (CBB.Save && CBB.Save.book) CBB.Save.book(); else M.api.toast("Save is not ready yet."); };
     r.querySelector("#spExport").onclick = doExport; r.querySelector("#spInterior").onclick = doInterior;
     r.querySelector("#spTabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) { M.tab = b.dataset.tab; renderInspector(); } });
     r.querySelectorAll("[data-guide]").forEach(c => c.addEventListener("change", () => { M.st.book.guides[c.dataset.guide] = c.checked; M.api.changed(); renderStage(); }));

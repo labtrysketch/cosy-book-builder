@@ -280,7 +280,7 @@
             <div class="cbc-ba"><div><span class="cbc-cap2">Original</span><div id="cbcBefore" class="cbc-pane"><span class="cbc-mute">Pick a picture below</span></div></div><div><span class="cbc-cap2">Print page</span><div id="cbcAfter" class="cbc-pane"></div></div></div></div>
           <div class="cbc-card"><h4>Your pictures <small>drag to reorder · click one to tweak it</small></h4><div id="cbcGrid" class="cbc-grid"></div></div>
           <div class="cbc-card cbc-sum"><h4>Your book</h4><div id="cbcSummary"></div><ul id="cbcDpiList" class="cbc-dpi"></ul>
-            <div class="cbc-btns" id="cbcBuildBtns"><button class="btn primary cbc-go" id="cbcAddBook">Add to my Interior</button><button class="btn" id="cbcPdf">Download interior PDF</button></div>
+            <div class="cbc-btns" id="cbcBuildBtns"><button class="btn" id="cbcSave" type="button">Save</button><button class="btn primary cbc-go" id="cbcAddBook">Add to my Interior</button><button class="btn" id="cbcPdf">Download interior PDF</button></div>
             <p class="cbc-hint">“Add to my Interior” replaces earlier colouring pages from this tool and keeps any other pages. The PDF is separate and made at 300 DPI at the exact KDP page size.</p>
             <div class="cbc-after" id="cbcAfterAdd" hidden><span id="cbcAfterAddTxt"></span> <button class="btn ghost" id="cbcGoInterior">See the Interior</button> <button class="btn ghost" id="cbcGoCover">Design the cover →</button></div>
             <div class="cbc-status" id="cbcStatus2"></div></div>
@@ -348,6 +348,7 @@
     });
     grid.addEventListener("input", (e) => { if (!e.target.classList.contains("cbc-cap")) return; const t = e.target.closest(".cbc-tile"), a = st.images.find(x => x.id === t.dataset.id); a.caption = e.target.value; delete t._key; M.api.changed(); schedule(); });
     $("#cbcDpiList").addEventListener("click", (e) => { const id = e.target.dataset.pick; if (!id) return; M.sel = id; renderGrid(); schedule(true); });
+    $("#cbcSave").onclick = () => { M.api.changed(); if (CBB.Save && CBB.Save.book) CBB.Save.book(); else M.api.toast("Save is not ready yet."); };
     $("#cbcPdf").onclick = doExport; $("#cbcAddBook").onclick = () => { const has = project.sections.some(x => x.opts && x.opts.src === "colouring"); if (!has && project.sections.length && !confirm("Your Interior already has pages. Add the colouring pages after them? (Cancel to stop.)")) return; doAdd(has ? "replace" : "end"); };
     $("#cbcGoInterior").onclick = () => api.navigate("interior"); $("#cbcGoCover").onclick = () => (CBB.openCoverDesigner ? CBB.openCoverDesigner(project, api) : api.navigate("cover-designer"));
     renderGrid(); renderSummary(); refresh();

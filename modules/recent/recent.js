@@ -134,6 +134,7 @@
     try { return window.CBBP && CBBP.ui && CBBP.ui.live && CBBP.ui.live.cfg; } catch (e) { return null; }
   }
   function bookCode(p) {
+    if (CBB.Save && CBB.Save.codeOf) return CBB.Save.codeOf(p) || "";
     const live = liveCfg();
     if (live && live.seed && !/\|preview/.test(live.seed)) return String(live.seed);
     const cfg = puzzleCfg(p);
@@ -144,6 +145,12 @@
     return cfg.sets.map(s => s.type).filter(Boolean);
   }
   function bookType(p) {
+    const kind = CBB.Save && CBB.Save.kindOf ? CBB.Save.kindOf(p) : "";
+    if (kind === "planner") return "Planner";
+    if (kind === "colouring") return "Colouring book";
+    if (kind === "svgbook") return "SVG artboard book";
+    if (kind === "lined") return "Journal or notebook";
+    if (kind === "tangent") return "Tangent template book";
     const cfg = puzzleCfg(p) || liveCfg();
     if (cfg) {
       const types = puzzleTypes(cfg);
@@ -167,6 +174,7 @@
     };
   }
   function fingerprint(p) {
+    if (CBB.Save && CBB.Save.describe) return CBB.Save.describe(p).fingerprint;
     const s = settingsOf(p);
     return [s.seed, s.trimId, s.title, JSON.stringify(s.sets)].join("|");
   }
@@ -205,20 +213,24 @@
     if (!p) return null;
     const cfg = liveCfg() || puzzleCfg(p);
     const code = bookCode(p);
-    if (cfg && cfg.seed && /\|preview/.test(String(cfg.seed))) return null;
+    const kind = CBB.Save && CBB.Save.kindOf ? CBB.Save.kindOf(p) : "puzzles";
+    if (kind === "puzzles" && cfg && cfg.seed && /\|preview/.test(String(cfg.seed))) return null;
     if (!code && !hasWork(p) && reason !== "save") return null;
     const fp = fingerprint(p);
     let hit = entries.find(e => !e.deleted && e.fingerprint === fp);
-    const title = (cfg && cfg.title) || p.name || "Untitled book";
+    const saved = CBB.Save && CBB.Save.describe ? CBB.Save.describe(p) : null;
+    const title = (saved && saved.title) || (cfg && cfg.title) || p.name || "Untitled book";
     const snap = snapshotProject();
     if (hit) {
       hit.updatedAt = now();
       hit.title = title;
       hit.code = code;
+      hit.kind = (saved && saved.kind) || hit.kind || "";
       hit.bookType = bookType(p);
       hit.puzzleTypes = puzzleTypes(cfg);
       hit.settings = settingsOf(p);
       hit.project = snap;
+      if (saved && saved.filename) hit.fileName = saved.filename;
       hit.reason = reason || hit.reason;
     } else {
       hit = {
@@ -229,11 +241,12 @@
         nickname: "",
         note: "",
         code,
+        kind: (saved && saved.kind) || "",
         bookType: bookType(p),
         puzzleTypes: puzzleTypes(cfg),
         settings: settingsOf(p),
         fingerprint: fp,
-        fileName: slug(title) + ".cbb.json",
+        fileName: (saved && saved.filename) || (slug(title) + ".cbb.json"),
         project: snap,
         reason: reason || "used"
       };
@@ -354,6 +367,7 @@
 
   /* ---------- file actions ---------- */
   function downloadJSON() {
+    if (CBB.Save && CBB.Save.book) return CBB.Save.book();
     const p = project();
     if (!p || !CBB.Project) return;
     CBB.Project.saveLocal(p);
@@ -392,6 +406,11 @@
   function saveNow() {
     const p = project();
     if (!p) return;
+    if (CBB.Save && CBB.Save.book) {
+      const done = CBB.Save.book();
+      if (folder && folderReady) writeFolderNow();
+      return done;
+    }
     CBB.Project.saveLocal(p);
     record("save");
     if (folder && folderReady) writeFolderNow().then(() => toast("Saved."));
@@ -416,7 +435,9 @@
       if (raw && raw.kind === "cbb-recent") { importRecent(raw); return; }
       if (hasWork() && !confirm("Open this book? The current book stays in Recent, and in a JSON file if you already saved it.")) return;
       record("before-open");
-      applyProject(raw, "Opened " + file.name, puzzleCfg(CBB.Project.normalize(raw)) ? "puzzles" : currentViewId());
+      const opened = CBB.Project.normalize(raw);
+      const view = (CBB.Save && CBB.Save.viewForProject && CBB.Save.viewForProject(opened)) || (puzzleCfg(opened) ? "puzzles" : currentViewId());
+      applyProject(raw, "Opened " + file.name, view);
       record("open");
     } catch (e) { toast("That file is not a readable book project."); }
   }
@@ -500,14 +521,18 @@
         const fh = await folder.getFileHandle(entry.fileName);
         const file = await fh.getFile();
         const raw = JSON.parse(await file.text());
-        applyProject(raw, "Opened " + entry.fileName, entry.code ? "puzzles" : currentViewId());
+        const view = (CBB.Save && CBB.Save.viewForProject && CBB.Save.viewForProject(raw)) || (entry.code ? "puzzles" : currentViewId());
+        applyProject(raw, "Opened " + entry.fileName, view);
         record("recent");
         closePanel();
         return;
       } catch (e) { /* fall through to stored snapshot */ }
     }
     if (entry.project) {
-      applyProject(entry.project, "Opened " + (entry.nickname || entry.title || "book"), entry.code ? "puzzles" : currentViewId());
+      const view = (entry.kind && CBB.Save && CBB.Save.viewForProject && CBB.Save.viewForProject(entry.project)) || (entry.code ? "puzzles" : currentViewId());
+      applyProject(entry.project, "Opened " + (entry.nickname || entry.title || "book"), view || currentViewId());
+    } else if (entry.kind === "planner" && entry.project) {
+      applyProject(entry.project, "Opened " + (entry.nickname || entry.title || "planner"), "planner");
     } else if (entry.settings && entry.settings.seed) {
       const p = project();
       const md = CBB.Project.moduleData(p, "puzzles");

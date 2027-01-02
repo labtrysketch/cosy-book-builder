@@ -127,6 +127,7 @@
       adopt(CBB.Project.defaults(), "New book started.");
     });
     $("saveJson").addEventListener("click", () => {
+      if (CBB.Save && CBB.Save.book) { CBB.Save.book(); return; }
       CBB.Project.saveLocal(project);
       CBB.Project.downloadJSON(project);
       toast("Project JSON saved.");
